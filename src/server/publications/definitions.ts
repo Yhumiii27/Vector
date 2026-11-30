@@ -9,10 +9,11 @@ const KEYSTONE_STATUS = `CASE coalesce(CASE WHEN s.state IN ('on_hold', 'cancell
 
 /**
  * vector.pub_expeditions — contract R-158 v1 of keystone.pub_expeditions kept column for column (Arche reads it the same way),
- * then Vector's own columns at the end. No value, no price, no cost, no partner contact.
+ * then Vector's own columns at the end. `projet_code` is a Keystone project only (a spare part's chrono number, D-3, is not one).
+ * No value, no price, no cost, no partner contact.
  */
 export const PUB_EXPEDITIONS = `SELECT (SELECT min(r.project_code) FROM vector.shipment_allocations a JOIN vector.shipment_requests r ON r.id = a.request_id
-          WHERE a.shipment_id = s.id)                       AS projet_code,
+          WHERE a.shipment_id = s.id AND r.project_source = 'keystone') AS projet_code,
        coalesce(s.keystone_ref, s.ref)                     AS expedition_ref,
        s.title                                             AS equipements,
        ${KEYSTONE_STATUS}                                  AS statut,
@@ -45,18 +46,27 @@ export const PUB_COLIS = `SELECT s.ref AS expedition_ref, p.number AS colis_no, 
        l.quantity AS quantite, l.unit AS unite, l.hs_code AS code_sh, l.origin_country AS origine, s.updated_at AS maj_le
 FROM vector.packages p JOIN vector.shipments s ON s.id = p.shipment_id LEFT JOIN vector.package_lines l ON l.package_id = p.id`;
 
-/** vector.pub_demandes — shipment requests and their state (Keystone's project screen); no value. */
+/**
+ * vector.pub_demandes — shipment requests and their state (Keystone's project screen, Modulus for its spare-part orders); no
+ * value. `projet_source`: `keystone` (a Keystone project) or `chrono` (a number of the project chrono without a Keystone
+ * project, spare parts, D-3); `affaire_modulus` / `offre_modulus`: the Modulus offer of a spare part.
+ */
 export const PUB_DEMANDES = `SELECT r.ref AS demande_ref, r.origin AS origine, r.title AS titre, r.project_code AS projet_code, r.cost_code AS code_cout, r.ready_on AS prete_le,
        r.needed_on AS besoin_le, r.urgency AS urgence, r.state AS statut,
        (SELECT string_agg(s.ref, ', ' ORDER BY s.ref) FROM vector.shipment_allocations a JOIN vector.shipments s ON s.id = a.shipment_id WHERE a.request_id = r.id) AS expeditions,
-       r.updated_at AS maj_le
+       r.updated_at AS maj_le,
+       r.project_source AS projet_source,
+       r.modulus_deal_ref AS affaire_modulus,
+       r.modulus_offer_letter AS offre_modulus,
+       r.order_ref AS commande_ref
 FROM vector.shipment_requests r`;
 
 /** vector.pub_couts_expeditions — costs per shipment, category and imputation (Keystone's Finance role, Matrix). */
 export const PUB_COUTS_EXPEDITIONS = `SELECT s.ref AS expedition_ref, r.project_code AS projet_code, r.cost_code AS code_cout, c.category AS categorie, c.currency AS devise,
-       c.quoted AS cote, c.invoiced AS facture, c.invoice_date AS facture_le, c.reconciled AS rapproche, c.updated_at AS maj_le
+       c.quoted AS cote, c.invoiced AS facture, c.invoice_date AS facture_le, c.reconciled AS rapproche, c.updated_at AS maj_le,
+       r.project_source AS projet_source
 FROM vector.cost_lines c JOIN vector.shipments s ON s.id = c.shipment_id
-LEFT JOIN LATERAL (SELECT r.project_code, r.cost_code FROM vector.shipment_allocations a JOIN vector.shipment_requests r ON r.id = a.request_id
+LEFT JOIN LATERAL (SELECT r.project_code, r.cost_code, r.project_source FROM vector.shipment_allocations a JOIN vector.shipment_requests r ON r.id = a.request_id
                    WHERE a.shipment_id = s.id ORDER BY r.ref LIMIT 1) r ON true`;
 
 export const PUBLICATIONS = {

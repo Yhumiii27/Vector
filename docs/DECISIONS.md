@@ -4,7 +4,8 @@ Questions du responsable produit : `decisions/vector.json` du dépôt Norma (Nor
 sur la page unique « Suivi Atrium » (https://claude.ai/artifact/Rs7kooJdowShdYUqNS8jQf ; réponses dans sa base, collection
 `answers`, relues avant chaque livraison et reportées ici). L'ancienne page de questionnaire de Vector
 (`scripts/questionnaire/`) est retirée : ses questions y ont été reprises. Tant qu'une question n'a pas
-de réponse, **la proposition par défaut s'applique** : c'est elle que la livraison 1 a construite.
+de réponse, **la proposition par défaut s'applique** : c'est elle que la livraison 1 a construite. Depuis le 30 novembre 2026,
+toutes les questions ont une réponse (§ 2).
 
 ## 1. Décisions déjà prises
 
@@ -18,7 +19,14 @@ de réponse, **la proposition par défaut s'applique** : c'est elle que la livra
 
 ## 2. Réponses du propriétaire
 
-Aucune à ce jour.
+Réponses du 30 novembre 2026 (page « Suivi Atrium », collection `answers`), appliquées le même jour (branche
+`claude/quirky-brown-c7af5m`) :
+
+| Id | Réponse | Ce qui est appliqué |
+| --- | --- | --- |
+| D-3 | **Autre** : « Les pièces détachées passent aussi par Modulus qui fait une offre, puis les commandes sont faites et l’expédition. C’est donc un numéro de projet qui est pris dans le chrono des numéros de projets mais il ne passe pas par une gestion de projet dans Keystone. » | **Décidée.** Une demande d’origine « pièce de rechange » porte l’affaire Modulus (`AF-AAAA-NNNN`) et la lettre de l’offre (références en lecture seule tant que Modulus ne publie pas ses commandes de pièces, DMO-1), le n° de commande du client, et un **numéro de projet pris dans le chrono** (`ABC-123`, forme des codes de projet de Keystone) **sans projet Keystone** (`shipment_requests.project_source = 'chrono'`). Le chrono vit aujourd’hui dans Keystone (`projects.number`, `nextProjectNumber` / `allocateProjectIdentity` : n° suivant au-delà du plus grand) : en attendant une API de réservation de Keystone (DK-3), le numéro est saisi et contrôlé par sa forme, et refusé s’il est un projet de Keystone quand `keystone.pub_projets` est lisible. Une pièce de rechange ne nomme jamais un projet Keystone ; seule une pièce de rechange porte une affaire Modulus. Règles `src/domain/requests.ts`, migration `0002_spare_parts_modulus`, publications `pub_demandes` (colonnes en fin : `projet_source`, `affaire_modulus`, `offre_modulus`, `commande_ref`) et `pub_expeditions` (`projet_code` = projet Keystone seulement). |
+| DA-1 à DA-8 | « La beta ne doit avoir que des données fictives. Crée donc des données pour une entreprise fictive. » | Les données réelles ne sont pas chargées dans la bêta. Jeu de démonstration réécrit pour une **entreprise fictive, « Ostrale Industries »** (`src/server/db/seed/demo.ts`, `DEMO_COMPANY`) : 2 ateliers et un magasin de pièces en France ; sites de clients inventés au Maroc, en Mauritanie, en Côte d’Ivoire, au Ghana, au Pérou, au Chili, en Australie, en Arabie saoudite, en Allemagne, au Royaume-Uni (et une adresse au Kazakhstan) ; projets aux codes du jeu de démonstration de Keystone (HLT-026, WSA-044, NDC-031, EWA-051, PRS-038, QFR-015, TTR-017, RBR-048, APM-008) ; pièces de rechange avec leur affaire Modulus et leur numéro du chrono (MCC-073, RGM-074, GHM-075, SMS-076, MCC-078). Les modèles `docs/donnees/*.csv` restent pour la mise en service réelle. |
+| D-1, D-2, D-4 à D-19, N-1, T-1 à T-4, U-1 à U-3 | « défaut » | Les réponses par défaut du § 3 sont **décidées**. Celles qui manquaient sont construites : D-2 (un enlèvement de commande d’achat exige le n° de commande et un Incoterm d’achat E ou F : EXW, FCA, FAS, FOB), D-9 (criblage valable six mois, `screeningExpired`, signalé sur la fiche), T-4 (le demandeur confirme la réception d’une expédition sans projet Keystone ; une expédition de projet se réceptionne dans Keystone), U-3 (un demandeur voit en plus la liste des autres expéditions, sans détail). D-13 : « plus tard » (rien à construire avant les facteurs de la direction). Les autres étaient déjà construites en livraison 1. |
 
 ## 3. Questions et réponses par défaut
 
@@ -43,7 +51,7 @@ Aucune à ce jour.
 | Id | Question | Réponse par défaut (appliquée) | Autres choix | Bloque |
 | --- | --- | --- | --- | --- |
 | D-2 | Les enlèvements chez les fournisseurs (achats) passent-ils par Vector ? | Oui quand le transport est à la charge du groupe (Incoterm d’achat E ou F) : l’acheteur crée une demande d’origine « commande d’achat » ; sinon rien dans Vector (le fournisseur livre). | Non, seulement les envois sortants ; Tous les achats, même livrés par le fournisseur (suivi seulement) | L2 |
-| D-3 | D’où viennent les demandes de pièces de rechange ? | Le magasin ou le service pièces saisit la demande dans Vector (origine « pièce de rechange », n° de commande du client en texte, urgence) ; un outil de commandes de pièces, s’il vient, créera les demandes par l’API de Vector. | Les commandes de pièces se tiennent dans Keystone (projet « SAV ») ; Les filiales saisissent elles-mêmes leurs demandes dans Vector | L2 |
+| D-3 | D’où viennent les demandes de pièces de rechange ? | ~~Le magasin ou le service pièces saisit la demande dans Vector (origine « pièce de rechange », n° de commande du client en texte, urgence) ; un outil de commandes de pièces, s’il vient, créera les demandes par l’API de Vector.~~ **Remplacée par la réponse du 30 nov. 2026 (§ 2) : offre et commande dans Modulus, n° de projet du chrono sans projet Keystone.** | Les commandes de pièces se tiennent dans Keystone (projet « SAV ») ; Les filiales saisissent elles-mêmes leurs demandes dans Vector | L2 |
 | D-4 | Groupage : plusieurs demandes dans une expédition ? | Oui, dans les deux sens ; les coûts d’une expédition groupée se répartissent au prorata du poids taxable de chaque demande (D-7). | Une demande = une expédition | L2 |
 | D-5 | Au-delà de quel montant une attribution est-elle validée par le responsable des expéditions ? | 10 000 € (réglable dans l’administration) ; une urgence « critique » peut être attribuée sans appel d’offres, avec motif journalisé. | 5 000 € ; Toute attribution validée par le responsable ; Pas de validation | L3 |
 | D-6 | Combien de cotations faut-il avant d’attribuer ? | 3 cotations au-delà de 5 000 € estimés, 1 en dessous ; une exception se motive (seuils réglables). | Toujours 3 ; Selon la politique achats (à fournir) | L3 |
@@ -106,4 +114,4 @@ Aucune à ce jour.
 | C-3 | Tolérance de ponctualité 1 jour ; seuil d'écart facture / cotation 5 % ; colis lourd ≥ 10 t | à confirmer à l'usage |
 | C-4 | Délais de réclamation : CMR 7 jours (avarie non apparente), Montréal 14 / 21 jours, La Haye-Visby 3 jours | conventions internationales usuelles ; à valider par le juriste |
 | C-5 | Les statuts publiés à Keystone et Arche suivent le vocabulaire R-158 (`draft` … `closed`) | contrat `pub_expeditions` repris sans changement |
-| C-6 | Données de démonstration entièrement fictives (projets `DEMO-…`, sites « Atelier Nord », mines inventées, transporteurs « Transports Alpha »…) | aucune personne ni société réelle |
+| C-6 | Données de démonstration entièrement fictives (entreprise « Ostrale Industries », sites de clients et mines inventés, codes de projet du jeu de Keystone, transporteurs « Transports Alpha »…) | aucune personne ni société réelle ; confirmé par la réponse aux DA-1 à DA-8 (30 nov. 2026) |

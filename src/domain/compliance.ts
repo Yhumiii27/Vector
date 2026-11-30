@@ -37,3 +37,14 @@ export function waiverBlockers(check: ComplianceCheck, destinationRisk: CountryR
   if (!reason.trim()) b.push('A reason is required');
   return b;
 }
+
+/** A sanctions screening is valid six months at most (D-9): it is redone for a new consignee and at the latest after this. */
+export const SCREENING_VALID_MONTHS = 6;
+
+/** True when an "ok" screening recorded on `screenedOn` (ISO day) is older than six months on `today`. */
+export function screeningExpired(screenedOn: string | null, today: string): boolean {
+  if (!screenedOn) return false;
+  const d = new Date(`${screenedOn}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + SCREENING_VALID_MONTHS);
+  return d.toISOString().slice(0, 10) < today;
+}

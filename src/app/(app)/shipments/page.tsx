@@ -85,6 +85,25 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
           </Table>
         ) : <EmptyState>{t('No shipment matches these filters.')}</EmptyState>}
       </SectionCard>
+      {w.others.length > 0 && (
+        <SectionCard title={t('Other shipments')} hint={t('Without detail: only the shipments of your requests open')}>
+          <Table size={12.5}>
+            <thead><tr><Th>{t('Shipment')}</Th><Th>{t('Route')}</Th><Th>{t('Mode')}</Th><Th>{t('State')}</Th><Th>{t('ETD')}</Th><Th>{t('ETA')}</Th></tr></thead>
+            <tbody>
+              {w.others.map((o) => (
+                <tr key={o.ref}>
+                  <Td><span className={s.ref}>{o.ref}</span></Td>
+                  <Td nowrap>{o.fromCountry} → {o.toCountry}</Td>
+                  <Td nowrap>{t(MODE_LABEL[o.mode as Mode])}</Td>
+                  <Td nowrap><ShipmentTag state={o.state} t={t} /></Td>
+                  <Td nowrap>{fmtDate(o.etd, lang)}</Td>
+                  <Td nowrap>{fmtDate(o.eta, lang)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </SectionCard>
+      )}
     </>
   );
 }

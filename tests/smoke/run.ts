@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const lc = await get('/shipments/SH-2026-0104?tab=documents', 'manager');
   check(lc.body.includes('Déclaration de marchandises dangereuses') && lc.body.includes('Certificat d’assurance'), 'the document checklist follows the goods and the payment');
   const print = await get('/print/shipments/SH-2026-0103/packing_list', 'manager');
-  check(print.status === 200 && print.body.includes('Liste de colisage') && print.body.includes('84798997'), 'the packing list prints with its HS codes');
+  check(print.status === 200 && print.body.includes('Liste de colisage') && print.body.includes('85044088'), 'the packing list prints with its HS codes');
   const csv = await get('/export/shipments', 'manager');
   check(csv.status === 200 && (csv.headers.get('content-type') ?? '').startsWith('text/csv') && csv.body.includes('value_eur'), 'the shipments export as CSV with values for the manager');
 
@@ -64,6 +64,10 @@ async function main(): Promise<void> {
 
   const requester = await get('/shipments?state=all', 'requester');
   check(requester.status === 200 && requester.body.includes('SH-2026-0102'), 'a requester sees the shipments of their requests');
+  const spare = await get('/requests', 'manager');
+  check(spare.body.includes('AF-2026-0034 · A') && spare.body.includes('SMS-076'), 'a spare-part request shows its Modulus offer and its chrono project number (D-3)');
+  const sparePage = await get('/shipments/SH-2026-0102', 'manager');
+  check(sparePage.body.includes('Chrono des projets, sans projet Keystone') && sparePage.body.includes('MCC-073'), 'a spare-part shipment names its chrono number, without a Keystone link');
   check((await get('/admin', 'requester')).body.includes('Lecture seule') || (await get('/admin', 'requester')).status === 200, 'administration is read-only for a requester');
 
   check((await get('/shipments/SH-2099-0001', 'manager')).status === 404, 'an unknown shipment is not found');

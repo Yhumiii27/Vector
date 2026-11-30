@@ -6,6 +6,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { complianceCleared, waiverBlockers } from '@/domain/compliance';
 import { rateOn } from '@/domain/costs';
+import { chronoNumberClash, modulusReference, receptionIn, requestOriginCheck } from '@/domain/requests';
 import { INCOTERM_BY_CODE } from '@/domain/incoterms';
 import { can, FORBIDDEN } from '@/domain/rights';
 import { awardBlockers, rankQuotes } from '@/domain/quotes';
@@ -21,6 +22,7 @@ import {
   packageLines, packages, partners, quotes, rfqInvitations, rfqs, shipmentAllocations, shipmentDocuments, shipmentRequests, shipments, sites,
 } from '@/server/db/schema';
 import { loadWorld } from '@/server/dal/world';
+import { readKeystoneProjects } from '@/server/integrations/keystone/projects';
 import { businessToday } from '@/server/clock';
 import { Refusal, audit, bool, isoDay, nextRef, num, opt, reasonOf, run, shipmentFor, str, touch, tx, viewerWith, type ActionResult } from '@/server/shipping/write';
 
@@ -43,21 +45,30 @@ export async function createRequestAction(_: Prev, fd: FormData): Promise<Action
     const v = await viewerWith('request');
     const input = z.object({
       origin: z.enum(REQUEST_ORIGINS), title: z.string().min(3, 'A title is required').max(200), description: z.string().min(3, 'A description is required').max(2000),
-      projectCode: z.string().regex(FORMATS.projectCode, 'Project code: capitals, digits and dashes').nullable(),
-      costCode: z.string().regex(FORMATS.costCode, 'Cost code: capitals, digits and dashes').nullable(), orderRef: z.string().max(60).nullable(),
+      projectCode: z.string().max(20).nullable(), chronoNumber: z.string().max(20).nullable(), costCode: z.string().max(20).nullable(),
+      modulusDeal: z.string().max(20).nullable(), modulusOffer: z.string().max(2).nullable(), orderRef: z.string().max(60).nullable(),
       fromSite: z.string().nullable(), fromAddress: z.string().max(300).nullable(), fromCountry: country.nullable(),
       toSite: z.string().nullable(), toAddress: z.string().max(300).nullable(), toCountry: country.nullable(),
       readyOn: isoDay, neededOn: isoDay, urgency: z.enum(URGENCIES), dangerousGoods: z.enum(['yes', 'no', 'unknown']),
       estimatedKg: z.number().positive().nullable(), estimatedM3: z.number().positive().nullable(), estimatedValueEur: z.number().min(0).nullable(),
       incoterm: z.string().nullable(), submit: z.boolean(),
     }).parse({
-      origin: str(fd, 'origin'), title: str(fd, 'title'), description: str(fd, 'description'), projectCode: opt(fd, 'projectCode')?.toUpperCase() ?? null,
-      costCode: opt(fd, 'costCode')?.toUpperCase() ?? null, orderRef: opt(fd, 'orderRef'), fromSite: opt(fd, 'fromSite'), fromAddress: opt(fd, 'fromAddress'),
+      origin: str(fd, 'origin'), title: str(fd, 'title'), description: str(fd, 'description'), projectCode: opt(fd, 'projectCode'),
+      chronoNumber: opt(fd, 'chronoNumber'), costCode: opt(fd, 'costCode'), modulusDeal: opt(fd, 'modulusDeal'), modulusOffer: opt(fd, 'modulusOffer'),
+      orderRef: opt(fd, 'orderRef'), fromSite: opt(fd, 'fromSite'), fromAddress: opt(fd, 'fromAddress'),
       fromCountry: opt(fd, 'fromCountry')?.toUpperCase() ?? null, toSite: opt(fd, 'toSite'), toAddress: opt(fd, 'toAddress'), toCountry: opt(fd, 'toCountry')?.toUpperCase() ?? null,
       readyOn: str(fd, 'readyOn'), neededOn: str(fd, 'neededOn'), urgency: str(fd, 'urgency') || 'normal', dangerousGoods: str(fd, 'dangerousGoods') || 'unknown',
       estimatedKg: num(fd, 'estimatedKg'), estimatedM3: num(fd, 'estimatedM3'), estimatedValueEur: num(fd, 'estimatedValueEur'), incoterm: opt(fd, 'incoterm'), submit: bool(fd, 'submit'),
     });
-    if (!input.projectCode && !input.costCode) throw new Refusal('A project or a cost code is required');
+    // Origin rules (D-2 purchase pick-ups, D-3 spare parts from a Modulus offer with a chrono project number).
+    const checked = requestOriginCheck({
+      origin: input.origin, keystoneProject: input.projectCode, chronoNumber: input.chronoNumber, costCode: input.costCode,
+      modulusDeal: input.modulusDeal, modulusOffer: input.modulusOffer, orderRef: input.orderRef, incoterm: input.incoterm,
+    });
+    if (checked.blockers.length) throw new Refusal(checked.blockers[0]);
+    const im = checked.imputation;
+    if (im.projectSource === 'chrono' && chronoNumberClash(im.projectCode!, await keystoneProjectCodes()) === 'keystone_project')
+      throw new Refusal('This number is a Keystone project: a spare part takes a number of its own from the chrono');
     if (input.readyOn > input.neededOn) throw new Refusal('The date of need is before the ready date');
     if (input.incoterm && !INCOTERM_BY_CODE[input.incoterm]) throw new Refusal('Unknown Incoterm');
     await tx(async (t, today) => {
@@ -68,15 +79,26 @@ export async function createRequestAction(_: Prev, fd: FormData): Promise<Action
       if (!input.toSite && !input.toAddress) throw new Refusal('Arrival: a site or an address');
       const ref = await nextRef(t, 'SR', today);
       const [r] = await t.insert(shipmentRequests).values({
-        ref, origin: input.origin, title: input.title, description: input.description, projectCode: input.projectCode, costCode: input.costCode, orderRef: input.orderRef,
+        ref, origin: input.origin, title: input.title, description: input.description, projectCode: im.projectCode, projectSource: im.projectSource,
+        costCode: im.costCode, modulusDealRef: im.modulusDealRef, modulusOfferLetter: im.modulusOfferLetter, orderRef: input.orderRef,
         fromSite: input.fromSite, fromAddress: input.fromAddress, fromCountry, toSite: input.toSite, toAddress: input.toAddress, toCountry,
         readyOn: input.readyOn, neededOn: input.neededOn, urgency: input.urgency, dangerousGoods: input.dangerousGoods, estimatedKg: input.estimatedKg,
         estimatedM3: input.estimatedM3, estimatedValueEur: input.estimatedValueEur, incoterm: input.incoterm, state: input.submit ? 'submitted' : 'draft',
         submittedAt: input.submit ? new Date() : null, requestedById: v.userId, requestedByName: v.name,
       }).returning({ id: shipmentRequests.id });
-      await audit(t, v, { objectRef: ref, change: input.submit ? 'request created and submitted' : 'request created (draft)', area: 'Requests', entityType: 'request', entityId: r.id });
+      const from = modulusReference(im.modulusDealRef, im.modulusOfferLetter);
+      await audit(t, v, {
+        objectRef: ref, change: `${input.submit ? 'request created and submitted' : 'request created (draft)'}${from ? ` · Modulus ${from} · project ${im.projectCode}` : ''}`,
+        area: 'Requests', entityType: 'request', entityId: r.id,
+      });
     });
   }, ['/', '/requests']);
+}
+
+/** Codes of Keystone's projects when keystone.pub_projets is readable, else null (the chrono number is checked by its format). */
+async function keystoneProjectCodes(): Promise<string[] | null> {
+  const r = await readKeystoneProjects();
+  return r.state === 'available' ? r.rows.map((x) => x.code) : null;
 }
 
 export async function submitRequestAction(ref: string): Promise<ActionResult> {
@@ -185,8 +207,18 @@ export async function updateShipmentAction(_: Prev, fd: FormData): Promise<Actio
 export async function transitionAction(_: Prev, fd: FormData): Promise<ActionResult> {
   const ref = str(fd, 'ref');
   return run(async () => {
-    const v = await viewerWith('track');
     const t = z.enum(['plan', 'book', 'pickup', 'depart', 'arrive', 'deliver', 'close', 'cancel', 'hold', 'resume', 'reopen']).parse(str(fd, 'transition')) as Transition;
+    // T-4: the requester confirms the reception of a shipment without a Keystone project (Keystone records the others).
+    const v = t === 'deliver' ? await viewerWith('request') : await viewerWith('track');
+    if (t === 'deliver' && !can(v.roles, 'track')) {
+      const own = await tx(async (db) => {
+        const s = await shipmentFor(db, v, ref);
+        const reqs = await db.select({ projectSource: shipmentRequests.projectSource }).from(shipmentAllocations)
+          .innerJoin(shipmentRequests, eq(shipmentRequests.id, shipmentAllocations.requestId)).where(eq(shipmentAllocations.shipmentId, s.id));
+        return receptionIn(reqs);
+      });
+      if (own !== 'vector') throw new Refusal('The reception of a project shipment is recorded in Keystone');
+    }
     const reason = NEEDS_REASON.includes(t) || bool(fd, 'force') ? reasonOf(fd) : opt(fd, 'reason');
     const force = bool(fd, 'force');
     if (force && !can(v.roles, 'award_any')) throw new Refusal('Only the shipping manager closes without reconciled costs');
