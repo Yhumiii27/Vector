@@ -13,7 +13,7 @@ de pièces et d'équipements de site, des **conteneurs** complets, du **breakbul
 des **pièces de rechange urgentes** par avion ou express, et parfois des **retours de site** (matériel en réparation,
 outillage). Avec : Incoterms, déclaration d'export (EX-A / MRN), origine préférentielle (EUR.1, certificat d'origine),
 crédit documentaire (lettres de crédit), contrôle des biens à double usage et des sanctions, marchandises dangereuses
-(produits chimiques, gaz, batteries, parfois matières liées aux explosifs : ADR / IMDG / IATA), assurance, et une imputation
+(produits chimiques, gaz, batteries : ADR / IMDG / IATA), assurance, et une imputation
 des coûts au projet.
 
 Volume probable : quelques centaines d'expéditions par an, peu de colis standards, beaucoup de cas particuliers. C'est un

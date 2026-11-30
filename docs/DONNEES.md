@@ -1,7 +1,7 @@
 # Vector — données à fournir
 
 **Réponse du propriétaire (30 nov. 2026, DA-1 à DA-8)** : « La beta ne doit avoir que des données fictives. Crée donc des
-données pour une entreprise fictive. » La bêta n'utilise donc que le jeu de démonstration (entreprise fictive « Ostrale
+données pour une entreprise fictive. » La bêta n'utilise donc que le jeu de démonstration (entreprise fictive « Orvane
 Industries », `src/server/db/seed/demo.ts`) ; les modèles ci-dessous servent à la mise en service réelle, plus tard.
 
 Modèles CSV dans `docs/donnees/` (séparateur `;`, UTF-8, une ligne d'exemple **fictive** à remplacer). Un fichier qui

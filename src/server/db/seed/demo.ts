@@ -1,5 +1,5 @@
 // Demonstration data set — entirely fictitious (C-6; owner's answer to DA-1 … DA-8, 30 Nov 2026: the beta holds fictitious
-// data only, for a fictitious company). The company is « Ostrale Industries » (invented): two workshops and a spare-parts
+// data only, for a fictitious company). The company is « Orvane Industries » (invented): two workshops and a spare-parts
 // store in France; its customers' sites (port terminal, solar plant, data centre, warehouse, rail spur, mines…) are invented
 // in several countries; partners « Transports Alpha »…; people of demo.example. The projects carry the codes of Keystone's demo
 // set (HLT-026, WSA-044, NDC-031, EWA-051, PRS-038, QFR-015, TTR-017, RBR-048, APM-008), the spare parts a Modulus deal
@@ -16,7 +16,7 @@ import { DEMO_PERSONAS } from './personas';
 import type { ComplianceCheck, CheckState, DocumentKind, DocumentState, MilestoneCode } from '@/domain/vocab';
 
 /** The fictitious company of the demonstration (never a real one). */
-export const DEMO_COMPANY = 'Ostrale Industries';
+export const DEMO_COMPANY = 'Orvane Industries';
 
 const T = DEMO_TODAY_ISO;
 const d = (n: number) => addDaysIso(T, n);
@@ -24,9 +24,9 @@ const at = (n: number, hh = 9) => new Date(`${d(n)}T${String(hh).padStart(2, '0'
 
 export const DEMO_SITES = [
   // The company's own sites (departures).
-  { code: 'atelier-nord', name: 'Ostrale — Atelier Nord', kind: 'workshop', city: 'Ville-Nord', country: 'FR', latitude: 48.6, longitude: 7.75 },
-  { code: 'atelier-sud', name: 'Ostrale — Atelier Sud', kind: 'workshop', city: 'Ville-Sud', country: 'FR', latitude: 43.6, longitude: 3.9 },
-  { code: 'magasin-pieces', name: 'Ostrale — Magasin pièces de rechange', kind: 'warehouse', city: 'Ville-Centre', country: 'FR', latitude: 45.75, longitude: 4.85 },
+  { code: 'atelier-nord', name: 'Orvane — Atelier Nord', kind: 'workshop', city: 'Ville-Nord', country: 'FR', latitude: 48.6, longitude: 7.75 },
+  { code: 'atelier-sud', name: 'Orvane — Atelier Sud', kind: 'workshop', city: 'Ville-Sud', country: 'FR', latitude: 43.6, longitude: 3.9 },
+  { code: 'magasin-pieces', name: 'Orvane — Magasin pièces de rechange', kind: 'warehouse', city: 'Ville-Centre', country: 'FR', latitude: 45.75, longitude: 4.85 },
   { code: 'fournisseur-orion', name: 'Fournisseur Orion Hydraulique (fictif)', kind: 'supplier', city: 'Stadt-West', country: 'DE', latitude: 51.2, longitude: 6.8 },
   // Sites of the Keystone projects (customers invented).
   { code: 'terminal-port-sable', name: 'Terminal Harbor Line — Port-Sable (fictif)', kind: 'port', city: 'Port-Sable', country: 'MR', latitude: 18.0, longitude: -16.0 },
@@ -220,7 +220,7 @@ export const DEMO_SHIPMENTS: readonly ShipmentSeed[] = [
     customs: { procedure: 'intra_eu' },
     compliance: { destination: { state: 'na' }, screening: { state: 'na' }, dual_use: { state: 'na' }, dangerous_goods: { state: 'na' }, end_use: { state: 'na' } },
     docs: { packing_list: { state: 'received', codex: 'SHP-DEMO-1071' }, marks: { state: 'received', codex: 'SHP-DEMO-1072' }, cmr: { state: 'received', number: 'CMR-0045512', codex: 'SHP-DEMO-1073', generated: true } },
-    milestones: { pickup: [-1, -1, 'Fournisseur Orion'], departed: [-1, -1], arrived: [1, null], delivered: [1, null, 'Ostrale — Atelier Nord'] },
+    milestones: { pickup: [-1, -1, 'Fournisseur Orion'], departed: [-1, -1], arrived: [1, null], delivered: [1, null, 'Orvane — Atelier Nord'] },
     costs: [{ cat: 'freight', p: 'alpha', est: 610, quoted: 690 }],
   },
   {
@@ -233,7 +233,7 @@ export const DEMO_SHIPMENTS: readonly ShipmentSeed[] = [
     customs: { procedure: 'outward_processing' as never },
     compliance: { destination: { state: 'na' }, screening: { state: 'na' }, dual_use: { state: 'na' }, dangerous_goods: { state: 'na' }, end_use: { state: 'na' } },
     docs: { packing_list: { state: 'checked', codex: 'SHP-DEMO-1081', generated: true }, bill_of_lading: { state: 'received', number: 'DLML-FOS-0377', codex: 'SHP-DEMO-1082' } },
-    milestones: { pickup: [-36, -36], departed: [-33, -33, 'Nouakchott'], arrived: [-12, -11, 'Fos-sur-Mer'], import_cleared: [-10, null], delivered: [-5, null, 'Ostrale — Atelier Sud'] },
+    milestones: { pickup: [-36, -36], departed: [-33, -33, 'Nouakchott'], arrived: [-12, -11, 'Fos-sur-Mer'], import_cleared: [-10, null], delivered: [-5, null, 'Orvane — Atelier Sud'] },
     costs: [{ cat: 'freight', p: 'boreal', quoted: 2_350, invoiced: 2_350, invoiceNo: 'BR-F-26-1302', invoiceDay: -20 }, { cat: 'demurrage', p: 'boreal', est: 600 }],
     incidents: [{ ref: 'INC-2026-0012', type: 'customs_hold', severity: 'major', on: -10, place: 'Fos-sur-Mer', desc: 'Marchandise retenue : régime de perfectionnement passif non déclaré au départ.', p: 'epsilon', state: 'open', by: 'Nadia Brun' }],
   },
@@ -258,7 +258,7 @@ export const DEMO_SHIPMENTS: readonly ShipmentSeed[] = [
     customs: { procedure: 'domestic' },
     compliance: { destination: { state: 'na' }, screening: { state: 'na' }, dual_use: { state: 'na' }, dangerous_goods: { state: 'na' }, end_use: { state: 'na' } },
     docs: { packing_list: { state: 'checked', codex: 'SHP-DEMO-1101', generated: true }, marks: { state: 'checked', codex: 'SHP-DEMO-1102', generated: true } },
-    milestones: { pickup: [-4, -4], departed: [-4, -4], arrived: [-3, -3, 'Ostrale — Atelier Sud'], delivered: [-3, null] },
+    milestones: { pickup: [-4, -4], departed: [-4, -4], arrived: [-3, -3, 'Orvane — Atelier Sud'], delivered: [-3, null] },
     costs: [{ cat: 'freight', p: 'alpha', est: 1_400, quoted: 1_480, invoiced: 1_480, invoiceNo: 'ALP-F-26-9921', invoiceDay: -1, reconciled: false }],
     incidents: [{ ref: 'INC-2026-0013', type: 'damage', severity: 'minor', on: -3, place: 'Atelier Sud', desc: 'Caisse enfoncée sur un angle, contenu à vérifier.', reserves: true, p: 'alpha', claimed: 450, claimCurrency: 'EUR', claimSent: -2, state: 'claimed', by: 'Léo Martin' }],
   },
@@ -284,7 +284,7 @@ export const DEMO_SHIPMENTS: readonly ShipmentSeed[] = [
     customs: { procedure: 'intra_eu' },
     compliance: { destination: { state: 'na' }, screening: { state: 'na' }, dual_use: { state: 'na' }, dangerous_goods: { state: 'na' }, end_use: { state: 'na' } },
     docs: { packing_list: { state: 'checked', codex: 'SHP-DEMO-1121', generated: true }, marks: { state: 'checked', codex: 'SHP-DEMO-1122', generated: true }, cmr: { state: 'expected', generated: true } },
-    milestones: { ready: [2, null], pickup: [3, null, 'Ostrale — Atelier Sud'], delivered: [5, null, 'Centre de données Northgate'] },
+    milestones: { ready: [2, null], pickup: [3, null, 'Orvane — Atelier Sud'], delivered: [5, null, 'Centre de données Northgate'] },
     costs: [{ cat: 'freight', p: 'alpha', est: 2_000, quoted: 2_150 }],
   },
   {
@@ -304,7 +304,7 @@ export const DEMO_SHIPMENTS: readonly ShipmentSeed[] = [
     docs: { packing_list: { state: 'checked', codex: 'SHP-DEMO-1131', generated: true }, marks: { state: 'checked', codex: 'SHP-DEMO-1132', generated: true }, proforma_invoice: { state: 'checked', codex: 'SHP-DEMO-1133', generated: true },
       commercial_invoice: { state: 'checked', number: 'FA-26-1170', codex: 'FAC-DEMO-1170' }, cmr: { state: 'checked', number: 'CMR-0046120', codex: 'SHP-DEMO-1134', generated: true },
       export_declaration: { state: 'checked', number: '26FRD5566778899GH4', codex: 'DOC-EXA-0113' }, eur1: { state: 'checked', codex: 'SHP-DEMO-1135' }, ispm15: { state: 'checked', codex: 'SHP-DEMO-1136' } },
-    milestones: { pickup: [-4, -4, 'Ostrale — Atelier Nord'], export_cleared: [-4, -3], departed: [-4, -4], arrived: [-1, null, 'Entrepôt Eastbank'], import_cleared: [-2, null], delivered: [-1, null] },
+    milestones: { pickup: [-4, -4, 'Orvane — Atelier Nord'], export_cleared: [-4, -3], departed: [-4, -4], arrived: [-1, null, 'Entrepôt Eastbank'], import_cleared: [-2, null], delivered: [-1, null] },
     costs: [{ cat: 'freight', p: 'zenith', est: 3_600, quoted: 3_900 }, { cat: 'customs', p: 'epsilon', est: 250, quoted: 280 }],
     incidents: [{ ref: 'INC-2026-0014', type: 'customs_hold', severity: 'minor', on: -2, place: 'Frontière du Royaume-Uni', desc: 'Contrôle documentaire à l’entrée au Royaume-Uni : certificat EUR.1 demandé en original.', p: 'epsilon', state: 'open', by: 'Nadia Brun' }],
   },

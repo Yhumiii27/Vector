@@ -30,7 +30,7 @@ award, booking and cut-offs, export customs and compliance (dual use, sanctions)
   offer and carries a number of the project chrono without a Keystone project (`src/domain/requests.ts`,
   `shipment_requests.project_source` = `keystone` | `chrono`, `modulus_deal_ref`, `modulus_offer_letter`; drafts DMO-1 to Modulus,
   DK-3 to Keystone, which keeps the chrono); every other question « défaut » (D-2, D-9, T-4, U-3 built then); DA-1 to DA-8: the
-  beta holds fictitious data only, for the invented company « Ostrale Industries » (`DEMO_COMPANY` in `src/server/db/seed/demo.ts`,
+  beta holds fictitious data only, for the invented company « Orvane Industries » (`DEMO_COMPANY` in `src/server/db/seed/demo.ts`,
   projects with Keystone's demo codes).
 - Repository `Yhumiii27/vector` (created by the owner, 24 Nov 2026); delivery 1 is on the branch `claude/quirky-brown-c7af5m`.
 - Norma 2.1.0 registers `vector` (request DN-1 done, 24 Nov 2026): `npm run norma:check` passes and runs in CI.
