@@ -217,6 +217,11 @@ export const FORMATS = {
   container: /^[A-Z]{4}[0-9]{7}$/,
   costCode: /^[A-Z0-9-]{2,20}$/,
   projectCode: /^[A-Z0-9-]{2,20}$/,
+  /** A number of the company's project chrono (Keystone's numbering: client code + number), D-3. */
+  chronoNumber: /^[A-Z]{3}-[0-9]{3,4}$/,
+  /** A Modulus deal (modulus.deals.ref) and one of its offers (letter), D-3. */
+  modulusDeal: /^AF-[0-9]{4}-[0-9]{4}$/,
+  modulusOffer: /^[A-Z]$/,
   siteCode: /^[a-z0-9_-]{2,32}$/,
   location: /^[A-Z]{2}[A-Z0-9]{3}$/,
 } as const;

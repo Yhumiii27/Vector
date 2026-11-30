@@ -2,6 +2,7 @@
 // vocabularies of src/domain/vocab.ts, codes by their format, positive measures, consistency between columns.
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, doublePrecision, index, integer, jsonb, numeric, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { PROJECT_SOURCES } from '@/domain/requests';
 import {
   CHECK_STATES, COMPLIANCE_CHECKS, COST_CATEGORIES, COUNTRY_RISKS, CUSTOMS_PROCEDURES, DG_PACKING_GROUPS, DOCUMENT_DUE, DOCUMENT_KINDS, DOCUMENT_STATES,
   FREIGHT_TYPES, INCIDENT_STATES, INCIDENT_TYPES, INSURANCE_KINDS, LOAD_TYPES, MILESTONE_CODES, MODES, OUTBOX_STATES, OUTBOX_TARGETS, PACKAGE_TYPES,
@@ -32,7 +33,7 @@ export const sites = vector.table('sites', {
 }, (t) => [
   check('sites_code_check', matches(t.code, F.siteCode)),
   check('sites_name_check', notBlank(t.name)),
-  check('sites_kind_check', inList(t.kind, ['workshop', 'warehouse', 'supplier', 'mine', 'port', 'office'])),
+  check('sites_kind_check', inList(t.kind, ['workshop', 'warehouse', 'supplier', 'mine', 'port', 'office', 'customer_site'])),
   check('sites_country_check', matches(t.country, F.country)),
   check('sites_source_check', inList(t.source, ['matrix', 'local', 'demo'])),
   check('sites_coords_check', sql`(${t.latitude} is null) = (${t.longitude} is null) and (${t.latitude} is null or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180))`),
@@ -167,6 +168,11 @@ export const shipmentRequests = vector.table('shipment_requests', {
   requestedByName: text('requested_by_name').notNull(),
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   ...timestamps,
+  /** Where `project_code` comes from (D-3): a Keystone project, or a number of the project chrono without a Keystone project. */
+  projectSource: text('project_source'),
+  /** A spare part's Modulus deal and offer (D-3): read-only references until Modulus publishes them. */
+  modulusDealRef: text('modulus_deal_ref'),
+  modulusOfferLetter: text('modulus_offer_letter'),
 }, (t) => [
   check('requests_ref_check', matches(t.ref, F.requestRef)),
   check('requests_origin_check', inList(t.origin, REQUEST_ORIGINS)),
@@ -184,6 +190,11 @@ export const shipmentRequests = vector.table('shipment_requests', {
   check('requests_estimates_check', sql`coalesce(${t.estimatedKg}, 1) > 0 and coalesce(${t.estimatedM3}, 1) > 0 and coalesce(${t.estimatedValueEur}, 0) >= 0`),
   check('requests_state_check', inList(t.state, REQUEST_STATES)),
   check('requests_reason_check', sql`${t.state} not in ('rejected', 'cancelled') or btrim(coalesce(${t.stateReason}, '')) <> ''`),
+  check('requests_project_source_check', sql`(${t.projectCode} is null) = (${t.projectSource} is null) and (${t.projectSource} is null or ${inList(t.projectSource, PROJECT_SOURCES)})`),
+  check('requests_chrono_check', sql`${t.projectSource} is distinct from 'chrono' or (${t.origin} = 'spare_part' and ${t.projectCode} ~ '${sql.raw(F.chronoNumber)}')`),
+  check('requests_spare_part_project_check', sql`${t.origin} <> 'spare_part' or ${t.projectSource} is distinct from 'keystone'`),
+  check('requests_modulus_check', sql`(${t.modulusDealRef} is null or (${t.origin} = 'spare_part' and ${t.modulusDealRef} ~ '${sql.raw(F.modulusDeal)}'))
+    and (${t.modulusOfferLetter} is null or (${t.modulusDealRef} is not null and ${t.modulusOfferLetter} ~ '${sql.raw(F.modulusOffer)}'))`),
   index('requests_state_idx').on(t.state),
 ]);
 

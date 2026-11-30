@@ -69,8 +69,13 @@ export interface ShipmentView {
   complianceOk: boolean;
 }
 
+/** A shipment a requester may not open (U-3): listed without detail — reference, state, mode, countries and dates only. */
+export interface ShipmentBrief { ref: string; state: string; mode: string; fromCountry: string; toCountry: string; etd: string | null; eta: string | null }
+
 export interface World {
   shipments: ShipmentView[];
+  /** The other shipments, without detail, for a viewer who does not see them all (U-3); empty otherwise. */
+  others: ShipmentBrief[];
   requests: RequestRow[];
   partners: PartnerRow[];
   sites: SiteRow[];
@@ -217,8 +222,12 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
     };
   }).sort((a, b) => b.s.ref.localeCompare(a.s.ref));
 
+  const visibleIds = new Set(ids);
   return {
     shipments: views,
+    others: seeAll ? [] : allShipments.filter((s) => !visibleIds.has(s.id) && s.state !== 'cancelled')
+      .map((s) => ({ ref: s.ref, state: s.state, mode: s.mode, fromCountry: s.fromCountry, toCountry: s.toCountry, etd: s.etd, eta: s.latestEta ?? s.eta }))
+      .sort((a, b) => b.ref.localeCompare(a.ref)),
     requests: allRequests.filter((r) => myRequests.has(r.id)).sort((a, b) => b.ref.localeCompare(a.ref)),
     partners: partnerRows.sort((a, b) => a.name.localeCompare(b.name)),
     sites: siteRows.sort((a, b) => a.name.localeCompare(b.name)),

@@ -61,10 +61,15 @@ export function NewRequestForm({ sites, incoterms, today, primary }: { sites: Op
           <L label="Urgency"><Select name="urgency" options={o(URGENCIES, URGENCY_LABEL)} /></L>
         </Row>
         <Row>
-          <L label="Keystone project"><Input name="projectCode" placeholder="DEMO-101" /></L>
-          <L label="Cost code"><Input name="costCode" placeholder="SAV-PIECES" /></L>
+          <L label="Keystone project" hint="Project, purchase order, site return"><Input name="projectCode" placeholder="HLT-026" /></L>
+          <L label="Cost code"><Input name="costCode" placeholder="ATELIER-RETOUR" /></L>
         </Row>
-        <L label="Order number"><Input name="orderRef" /></L>
+        <Row>
+          <L label="Modulus deal" hint="Spare part: the Modulus offer it comes from"><Input name="modulusDeal" placeholder="AF-2026-0027" /></L>
+          <L label="Offer"><Input name="modulusOffer" maxLength={1} placeholder="B" /></L>
+        </Row>
+        <L label="Project number (chrono)" hint="Spare part: number taken from the project chrono, no Keystone project"><Input name="chronoNumber" placeholder="CAZ-073" /></L>
+        <L label="Order number" hint="Customer order (spare part) or purchase order"><Input name="orderRef" /></L>
         <Row>
           <L label="Departure site"><Select name="fromSite" options={[{ value: '', label: t('Address below') }, ...sites]} /></L>
           <L label="Arrival site"><Select name="toSite" options={[{ value: '', label: t('Address below') }, ...sites]} /></L>
@@ -90,7 +95,7 @@ export function NewRequestForm({ sites, incoterms, today, primary }: { sites: Op
           <L label="Estimated value (EUR)"><Input name="estimatedValueEur" inputMode="decimal" /></L>
           <L label="Dangerous goods"><Select name="dangerousGoods" options={[{ value: 'unknown', label: t('Do not know') }, { value: 'no', label: t('No') }, { value: 'yes', label: t('Yes') }]} /></L>
         </Row>
-        <L label="Incoterm"><Select name="incoterm" options={[{ value: '', label: t('Contract Incoterm (Keystone)') }, ...incoterms]} /></L>
+        <L label="Incoterm" hint="Purchase order: the purchase Incoterm (EXW, FCA, FAS or FOB)"><Select name="incoterm" options={[{ value: '', label: t('Contract Incoterm (Keystone)') }, ...incoterms]} /></L>
         <label className={s.check}><input type="checkbox" name="submit" defaultChecked /> {t('Submit to the shipping team now')}</label>
       </ActionForm>
     </Folded>
@@ -180,12 +185,12 @@ export function ShipmentDetailsForm({ d, incoterms }: { d: ShipmentDefaults; inc
   );
 }
 
-export function TransitionForm({ shipRef, transition, primary, needsDate, deliver }: { shipRef: string; transition: Transition; primary?: boolean; needsDate?: boolean; deliver?: boolean }) {
+export function TransitionForm({ shipRef, transition, primary, needsDate, deliver, label }: { shipRef: string; transition: Transition; primary?: boolean; needsDate?: boolean; deliver?: boolean; label?: string }) {
   const { t } = useI18n();
   const reason = NEEDS_REASON.includes(transition);
   return (
-    <Folded summary={TRANSITION_LABEL[transition]} variant={primary ? 'primary' : 'secondary'}>
-      <ActionForm action={A.transitionAction} submit={TRANSITION_LABEL[transition]} done="Shipment updated">
+    <Folded summary={label ?? TRANSITION_LABEL[transition]} variant={primary ? 'primary' : 'secondary'}>
+      <ActionForm action={A.transitionAction} submit={label ?? TRANSITION_LABEL[transition]} done="Shipment updated">
         <Hidden name="ref" value={shipRef} />
         <Hidden name="transition" value={transition} />
         {needsDate && <L label="Actual date"><Input name="date" type="date" /></L>}

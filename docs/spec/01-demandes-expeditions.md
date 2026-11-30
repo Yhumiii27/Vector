@@ -7,7 +7,7 @@ Une demande dit **quoi** doit aller **où**, **pour quand**, **pour quoi** (impu
 | Champ | Règle |
 | --- | --- |
 | Référence | `SR-AAAA-NNNN`, compteur annuel, donnée par la base dans la transaction |
-| Origine | `project` (projet Keystone, code `pub_projets`), `purchase_order` (commande d'achat : enlèvement chez le fournisseur), `spare_part` (pièce de rechange, souvent urgente), `site_return` (retour de site vers l'atelier), `other` |
+| Origine | `project` (projet Keystone, code `pub_projets`), `purchase_order` (commande d'achat : enlèvement chez le fournisseur), `spare_part` (pièce de rechange vendue par une offre de Modulus, souvent urgente : § 1.1), `site_return` (retour de site vers l'atelier), `other` |
 | Projet / code de coût | code projet Keystone (contrôlé contre `keystone.pub_projets` quand la source est lisible) et / ou code de coût libre `^[A-Z0-9-]{2,20}$` ; l'un des deux est obligatoire |
 | Départ, arrivée | site du groupe (code Matrix `pub_sites`) **ou** adresse libre (fournisseur, site minier, client), avec pays ISO alpha-2 obligatoire |
 | Date de mise à disposition, date de besoin | `ready_on ≤ needed_on` |
@@ -15,6 +15,23 @@ Une demande dit **quoi** doit aller **où**, **pour quand**, **pour quoi** (impu
 | Contenu annoncé | description, poids et volume estimés, présence de marchandises dangereuses (oui / non / ne sait pas), valeur estimée |
 | Incoterm demandé | Incoterm 2020 et lieu ; par défaut celui du contrat du projet (Keystone) |
 | État | `draft` → `submitted` → `accepted` (une expédition est créée ou la demande est rattachée à une expédition existante : groupage) · `rejected` (motif) · `cancelled` (motif) |
+
+### 1.1 Règles par origine (réponses du 30 nov. 2026, `src/domain/requests.ts`)
+
+| Origine | Imputation et références |
+| --- | --- |
+| `project` | code d'un projet Keystone (`project_source = 'keystone'`) ou code de coût ; jamais d'affaire Modulus |
+| `purchase_order` (D-2) | n° de la commande d'achat et **Incoterm d'achat E ou F** (EXW, FCA, FAS, FOB) : sinon le fournisseur livre et rien ne passe par Vector |
+| `spare_part` (D-3) | la pièce passe par **Modulus**, qui fait l'offre ; la commande est passée puis expédiée. La demande porte l'**affaire Modulus** (`AF-AAAA-NNNN`), la **lettre de l'offre**, le n° de commande du client et un **numéro de projet pris dans le chrono des projets** (`ABC-123`, `project_source = 'chrono'`) **sans projet Keystone** ; jamais un projet Keystone. Tant que Modulus ne publie pas ses commandes de pièces (DMO-1) et que Keystone n'offre pas la réservation d'un numéro (DK-3), affaire, offre et numéro sont saisis, contrôlés par leur forme ; le numéro est refusé s'il est déjà un projet de `keystone.pub_projets` (quand la vue est lisible) |
+| `site_return`, `other` | projet Keystone ou code de coût |
+
+La base garde la cohérence (`requests_project_source_check`, `requests_chrono_check`, `requests_spare_part_project_check`,
+`requests_modulus_check`) ; l'application exige en plus l'affaire et le numéro du chrono pour toute nouvelle pièce de rechange
+(les demandes de pièces saisies avant le 30 nov. 2026 gardent leur code de coût).
+
+**Réception (T-4)** : pour une expédition dont une demande porte un projet Keystone, la réception et les réserves se pointent
+dans Keystone ; pour les autres (pièces de rechange, retours, achats hors projet…), le demandeur confirme la réception dans
+Vector (« Confirmer la réception », preuve de livraison en référence Codex).
 
 Plusieurs demandes peuvent être **groupées** dans une expédition (même départ, même destination, dates compatibles) ; une
 demande peut être **éclatée** en plusieurs expéditions (une partie urgente par avion, le reste par mer).

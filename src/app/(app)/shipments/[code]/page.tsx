@@ -13,6 +13,8 @@ import { ActionLink } from '@/components/app/ActionForm';
 import { Tag } from '@norma/charte/ds/Tag';
 import { Table, Td, Th } from '@norma/charte/ds/Table';
 import { noticeDeadline, regimeOf, REGIME_LABEL } from '@/domain/claims';
+import { screeningExpired } from '@/domain/compliance';
+import { modulusReference, receptionIn } from '@/domain/requests';
 import { lcWarnings } from '@/domain/documents';
 import { lateMilestones } from '@/domain/eta';
 import { INCOTERMS, INCOTERM_BY_CODE, INCOTERM_STEPS, INCOTERM_STEP_LABEL, groupSteps } from '@/domain/incoterms';
@@ -75,6 +77,9 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
 
   const actions = [];
   if (canTrack && v.next && !closed) actions.push(<TransitionForm key="next" shipRef={v.s.ref} transition={v.next} primary needsDate={DATED[v.next]} deliver={v.next === 'deliver'} />);
+  // T-4: without a Keystone project, the requester confirms the reception in Vector.
+  if (!canTrack && v.next === 'deliver' && receptionIn(v.requests) === 'vector' && v.requests.some((r) => r.requestedById === viewer.userId))
+    actions.push(<TransitionForm key="receive" shipRef={v.s.ref} transition="deliver" primary needsDate deliver label="Confirm the reception" />);
   if (canPrepare && !closed) actions.push(<ShipmentDetailsForm key="edit" incoterms={incoterms} d={{
     ref: v.s.ref, title: v.s.title, mode: v.s.mode, freightType: v.s.freightType, incoterm: v.s.incoterm, incotermPlace: v.s.incotermPlace, portOfLoading: v.s.portOfLoading,
     portOfDischarge: v.s.portOfDischarge, payment: v.s.payment, lcNumber: v.s.lcNumber, lcBank: v.s.lcBank, lcLatestShipment: v.s.lcLatestShipment, lcExpiry: v.s.lcExpiry,
@@ -146,12 +151,13 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
                 <thead><tr><Th>{t('Request')}</Th><Th>{t('Origin')}</Th><Th>{t('Imputation')}</Th><Th>{t('Needed on')}</Th></tr></thead>
                 <tbody>
                   {v.requests.map((r) => {
-                    const k = keystoneProjectHref(r.projectCode);
+                    const k = r.projectSource === 'keystone' ? keystoneProjectHref(r.projectCode) : null;
+                    const m = modulusReference(r.modulusDealRef, r.modulusOfferLetter);
                     return (
                       <tr key={r.id}>
                         <Td><span className={s.ref}>{r.ref}</span><div className={s.muted}>{r.title} · {r.requestedByName}</div></Td>
                         <Td>{t(REQUEST_ORIGIN_LABEL[r.origin as RequestOrigin])}</Td>
-                        <Td>{r.projectCode ? (k ? <a href={k}>{r.projectCode}</a> : r.projectCode) : r.costCode}{r.orderRef ? <div className={s.muted}>{r.orderRef}</div> : null}</Td>
+                        <Td>{r.projectCode ? (k ? <a href={k}>{r.projectCode}</a> : r.projectCode) : r.costCode}{r.projectSource === 'chrono' && <div className={s.muted}>{t('Project chrono, no Keystone project')}</div>}{m && <div className={s.muted}>{t('Modulus offer')} {m}</div>}{r.orderRef ? <div className={s.muted}>{r.orderRef}</div> : null}</Td>
                         <Td nowrap>{fmtDate(r.neededOn, lang)}</Td>
                       </tr>
                     );
@@ -349,7 +355,7 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
                     return (
                       <tr key={c}>
                         <Td>{t(COMPLIANCE_CHECK_LABEL[c])}{row?.detail && <div className={s.muted}>{row.detail}</div>}{row?.reason && <div className={s.muted}>{t('Waiver')}: {row.reason}</div>}</Td>
-                        <Td nowrap><CheckTag state={row?.state ?? 'pending'} t={t} />{row?.byName && <div className={s.muted}>{row.byName}</div>}</Td>
+                        <Td nowrap><CheckTag state={row?.state ?? 'pending'} t={t} />{row?.byName && <div className={s.muted}>{row.byName}</div>}{c === 'screening' && row?.state === 'ok' && screeningExpired(row.at ? row.at.toISOString().slice(0, 10) : null, today) && <div className={s.muted}>{t('Screening older than six months: to redo (D-9)')}</div>}</Td>
                         <Td>{can(viewer.roles, 'comply') && !closed && <ComplianceForm shipRef={v.s.ref} check={c} state={row?.state ?? 'pending'} />}</Td>
                       </tr>
                     );

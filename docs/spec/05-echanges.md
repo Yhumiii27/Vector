@@ -11,7 +11,7 @@ accès déclarés comme liens du registre de Matrix). Aucune migration de Vector
 | `vector.pub_expeditions` | `keystone_app`, `arche_app` | **contrat R-158 v1 de `keystone.pub_expeditions` repris colonne pour colonne** (`projet_code`, `expedition_ref`, `equipements`, `statut` dans le vocabulaire de Keystone, `mode`, `incoterm`, `incoterm_lieu`, `origine`, `destination`, `etd`, `eta`, `depart_reel_le`, `arrivee_reelle_le`, `receptionnee_le`, `nb_chargements`, `nb_reserves_ouvertes`, `maj_le`), puis en fin : `statut_vector`, `eta_courante`, `retard_jours`, `nb_colis`, `poids_brut_kg`, `lien` | valeur, prix, coût, contact du transitaire |
 | `vector.pub_colis` | `keystone_app` | une ligne par colis : expédition, n°, type, dimensions, poids, contenu (article, quantité) — pour le pointage de réception dans Keystone | valeur |
 | `vector.pub_couts_expeditions` | `keystone_app` (droit Finance de Keystone), `matrix_app` | coûts par expédition, catégorie et imputation (projet, poste), coté et facturé en € | — |
-| `vector.pub_demandes` | `keystone_app` | demandes d'expédition et leur état, pour l'écran projet de Keystone | valeur |
+| `vector.pub_demandes` | `keystone_app`, `modulus_app` | demandes d'expédition et leur état, pour l'écran projet de Keystone ; en fin : `projet_source` (`keystone` ou `chrono`), `affaire_modulus`, `offre_modulus`, `commande_ref` (pièces de rechange, D-3) | valeur |
 
 ## 2. Ce que Vector lit
 
@@ -28,6 +28,8 @@ accès déclarés comme liens du registre de Matrix). Aucune migration de Vector
 | `keystone.pub_receptions_expeditions` | état de réception sur site et réserves | **à demander** à Keystone / Matrix |
 | `keystone.pub_commandes_achat` | commandes d'achat (enlèvement fournisseur) | **à demander** (n'existe pas) |
 | `codex.pub_documents` | état et révision des documents cités | existe |
+| `modulus.pub_commandes_pieces` | offres et commandes de pièces de rechange (affaire, offre, n° de commande, n° de projet du chrono, articles sans prix), D-3 | **à demander** à Modulus (DMO-1) ; en attendant, références saisies |
+| chrono des numéros de projet (Keystone) | réservation d'un numéro de projet pour une pièce de rechange, sans projet Keystone (D-3) | **à demander** à Keystone (DK-3) : API ou fonction `pub_` ; en attendant, numéro saisi et contrôlé par sa forme |
 | `vigie.pub_ordres_modification` | rien au départ | — |
 | Sage (factures fournisseurs de fret) | rapprochement des coûts | fichier d'extraction comme Arche (AR-047, `ARCHE_SAGE_DIR`) : `VECTOR_SAGE_DIR` |
 
@@ -36,6 +38,8 @@ accès déclarés comme liens du registre de Matrix). Aucune migration de Vector
 - **Vector → Codex** : dépôt des documents générés et des pièces (`POST /api/documents`, file `codex_outbox`).
 - **Vector → Vigie** : signalement d'un incident de sécurité ou de marchandise dangereuse par l'API de Vigie (à demander)
   ou une fonction `vigie.pub_signaler_incident_transport` (à demander) ; file `vigie_outbox` en attendant.
+- **Vector → Keystone** : réservation d'un numéro du chrono des projets pour une pièce de rechange (DK-3), quand l'API existera.
+- **Modulus → Vector** : création d'une demande de pièce de rechange à la commande (`POST /api/v1/shipment-requests`), DMO-1.
 - **Keystone → Vector** : création d'une demande d'expédition depuis l'écran projet (`POST /api/v1/shipment-requests`,
   clé d'API, écriture signée, comme l'API d'Arche) ; Keystone garde la référence `SR-…`.
 - **Matrix → Vector** : `vector.pub_editer` (M-19) pour les corrections de la DSI sur les référentiels (partenaires,
