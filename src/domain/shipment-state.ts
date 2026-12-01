@@ -16,8 +16,10 @@ export interface ShipmentFacts {
   awardedQuote: boolean;
   booking: boolean;
   international: boolean;
-  /** Every compliance check is ok, na or waived. */
+  /** Every compliance check is ok, na or waived (an "ok" screening older than six months counts as pending, D-9). */
   complianceCleared: boolean;
+  /** The sanctions screening recorded "ok" is older than six months (D-9): it must be redone before booking. */
+  screeningExpired: boolean;
   /** Export out of the EU: an MRN is needed before departure. */
   needsMrn: boolean;
   hasMrn: boolean;
@@ -81,6 +83,7 @@ export function blockers(t: Transition, f: ShipmentFacts, opts: { force?: boolea
       if (!f.packingValidated) b.push('The packing list is not validated');
       if (!f.awardedQuote) b.push('No quote is awarded');
       if (!f.booking) b.push('The booking (number and carrier) is missing');
+      if (f.international && f.screeningExpired) b.push('The sanctions screening is more than six months old: screen the consignee again (D-9)');
       if (f.international && !f.complianceCleared) b.push('The export compliance checklist is not cleared');
       break;
     case 'pickup':

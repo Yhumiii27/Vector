@@ -36,7 +36,7 @@ Corps (`Content-Type: application/json`, 256 Kio au plus ; `ShipmentRequestPaylo
 | `title` | 1 à 200 caractères |
 | `modulusDeal`, `modulusOffer` | `AF-AAAA-NNNN` ; une lettre (facultative) |
 | `orderRef` | n° de commande du client (facultatif, 60 caractères) |
-| `chronoNumber` | `ABC-123` (chrono des projets) ; refusé s'il est un projet de `keystone.pub_projets` quand la vue est lisible |
+| `chronoNumber` | `ABC-123` (chrono des projets) ; refusé s'il est un projet de `keystone.pub_projets` quand la vue est lisible, et, avec `VECTOR_KEYSTONE_CHRONO` = `simulation` ou `views`, s'il n'est pas réservé dans `keystone.pub_numeros_projets` (DK-3, `docs/spec/05-echanges.md` § 2 bis) |
 | `customer` | `code` (facultatif), `name` |
 | `to` | `siteCode` (un site de Vector, sinon l'adresse `name`, `city` est prise), `name`, `country` (ISO, deux lettres), `city` |
 | `orderedOn`, `neededOn` | `AAAA-MM-JJ` ; sans `neededOn` : date de mise à disposition + 30 jours (DV-1-b) |
@@ -60,8 +60,8 @@ En-tête facultatif `Idempotency-Key` (8 à 120 caractères `A-Z a-z 0-9 : . _ -
 | 401 | `{ "code": "unauthorized", "message" }` | authentification refusée |
 | 409 | `{ "code": "chrono_number_taken" \| "idempotency_conflict", "message" }` | n° du chrono déjà projet Keystone ; clé ou `sourceRef` déjà pris par une autre demande |
 | 413, 415 | `{ "code": "body_too_large" \| "unsupported_media_type" }` | corps trop gros, pas du JSON |
-| 422 | `{ "code": "invalid_body" \| "invalid_chrono_number" \| "invalid_modulus_deal" \| "invalid_site" \| "invalid_request" \| "source_mismatch", "message" }` | règle de Vector (`requestOriginCheck` de `src/domain/requests.ts`) ou champ invalide |
-| 503 | `{ "code": "api_disabled" \| "no_departure_site", "message" }` | API fermée, aucun site de départ : à rejouer plus tard |
+| 422 | `{ "code": "invalid_body" \| "invalid_chrono_number" \| "chrono_number_not_reserved" \| "invalid_modulus_deal" \| "invalid_site" \| "invalid_request" \| "source_mismatch", "message" }` | règle de Vector (`requestOriginCheck` de `src/domain/requests.ts`) ou champ invalide |
+| 503 | `{ "code": "api_disabled" \| "no_departure_site" \| "keystone_unavailable", "message" }` | API fermée, aucun site de départ, chrono de Keystone illisible (source indisponible) : à rejouer plus tard |
 
 Un `4xx` est un refus que l'appelant garde (Modulus : file d'envoi, état « refusée ») ; `503` et `5xx` se rejouent.
 

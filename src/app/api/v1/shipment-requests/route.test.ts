@@ -93,4 +93,22 @@ describe('POST /api/v1/shipment-requests', () => {
     const r = await call(BODY, { ...bearer, 'Content-Type': 'text/plain' });
     expect(r.status).toBe(415);
   });
+
+  it('DK-3: a chrono number not reserved in Keystone is refused (422); an unreadable chrono is retried (503)', async () => {
+    vi.stubEnv('VECTOR_API_TOKENS', `modulus=${TOKEN}`);
+    const count = await t.db.$count(shipmentRequests);
+    vi.stubEnv('VECTOR_KEYSTONE_CHRONO', 'simulation');
+    let r = await call({ ...BODY, sourceRef: 'modulus:CV-2026-0021', chronoNumber: 'XYZ-903' }, bearer);
+    expect(r.status).toBe(422);
+    expect(await r.json()).toMatchObject({ code: 'chrono_number_not_reserved' });
+    vi.stubEnv('VECTOR_KEYSTONE_CHRONO', 'views');
+    r = await call({ ...BODY, sourceRef: 'modulus:CV-2026-0022' }, bearer);
+    expect(r.status).toBe(503);
+    expect(await r.json()).toMatchObject({ code: 'keystone_unavailable', message: expect.stringContaining('source unavailable') });
+    expect(await t.db.$count(shipmentRequests)).toBe(count);
+    vi.stubEnv('VECTOR_KEYSTONE_CHRONO', 'simulation');
+    r = await call({ ...BODY, sourceRef: 'modulus:CV-2026-0023', chronoNumber: 'GHM-081' }, bearer);
+    expect(r.status).toBe(201);
+    vi.unstubAllEnvs();
+  });
 });

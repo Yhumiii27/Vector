@@ -38,7 +38,10 @@ export default async function CustomsPage() {
                 <tr key={v.s.id}>
                   <Td><Link href={`/shipments/${v.s.ref}?tab=documents`}>{v.s.ref}</Link> <ShipmentTag state={v.s.state} t={t} /></Td>
                   <Td>{routeOf(v)}</Td>
-                  <Td>{v.compliance.filter((c) => c.state === 'pending' || c.state === 'blocked').map((c) => <div key={c.check}>{t(COMPLIANCE_CHECK_LABEL[c.check as ComplianceCheck])} <CheckTag state={c.state} t={t} /></div>)}</Td>
+                  <Td>
+                    {v.compliance.filter((c) => c.state === 'pending' || c.state === 'blocked').map((c) => <div key={c.check}>{t(COMPLIANCE_CHECK_LABEL[c.check as ComplianceCheck])} <CheckTag state={c.state} t={t} /></div>)}
+                    {v.screeningExpired && <div>{t(COMPLIANCE_CHECK_LABEL.screening)} — {t('Screening expired: older than six months, to redo (D-9)')}</div>}
+                  </Td>
                 </tr>
               ))}
             </tbody>

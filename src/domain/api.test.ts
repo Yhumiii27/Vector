@@ -49,7 +49,7 @@ describe('authentication of a call', () => {
 
 describe('the request a call gives', () => {
   const ctx = { today: '2026-11-24', knownSite: (c: string) => (c === 'mine-savane' ? 'CI' : null), keystoneCodes: null as string[] | null };
-  const plan = (o: Record<string, unknown> = {}, c = ctx) => planApiRequest('modulus', ShipmentRequestBody.parse({ ...BODY, ...o }), c);
+  const plan = (o: Record<string, unknown> = {}, c: Parameters<typeof planApiRequest>[2] = ctx) => planApiRequest('modulus', ShipmentRequestBody.parse({ ...BODY, ...o }), c);
 
   it('a spare part with its chrono number, never a price', () => {
     const r = plan({ price: 1200, unitPrice: 600 });
@@ -68,6 +68,12 @@ describe('the request a call gives', () => {
     expect(plan({ modulusDeal: 'AF-26-1' })).toMatchObject({ ok: false, refusal: { code: 'invalid_modulus_deal' } });
     expect(plan({}, { ...ctx, keystoneCodes: ['SAV-212'] })).toMatchObject({ ok: false, refusal: { status: 409, code: 'chrono_number_taken' } });
     expect(plan({ sourceRef: 'other:CV-2026-0007' })).toMatchObject({ ok: false, refusal: { code: 'source_mismatch' } });
+  });
+  it('DK-3: the chrono number must be reserved in Keystone once checked; an unreadable chrono is retried (503)', () => {
+    expect(plan({}, { ...ctx, chrono: { state: 'off' } })).toMatchObject({ ok: true });
+    expect(plan({}, { ...ctx, chrono: { state: 'reserved', tool: 'modulus', reference: 'AF-2026-0041' } })).toMatchObject({ ok: true });
+    expect(plan({}, { ...ctx, chrono: { state: 'not_reserved' } })).toMatchObject({ ok: false, refusal: { status: 422, code: 'chrono_number_not_reserved' } });
+    expect(plan({}, { ...ctx, chrono: { state: 'unavailable', reason: 'relation does not exist' } })).toMatchObject({ ok: false, refusal: { status: 503, code: 'keystone_unavailable' } });
   });
   it('a date of need already past: the ready date steps back to it', () => {
     expect(plan({ neededOn: '2026-11-20' })).toMatchObject({ ok: true, plan: { readyOn: '2026-11-20', neededOn: '2026-11-20' } });

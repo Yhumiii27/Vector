@@ -5,7 +5,7 @@
 // declared value of a shipment stays Vector's (question DMO-1-b of Modulus).
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { requestOriginCheck, type RequestImputation } from './requests';
+import { CHRONO_NOT_RESERVED, CHRONO_UNAVAILABLE, requestOriginCheck, type ChronoReservation, type RequestImputation } from './requests';
 import { FORMATS } from './vocab';
 
 /** The tools allowed to call Vector's API (closed list, checked by the database: shipment_requests.source_tool). */
@@ -125,7 +125,7 @@ export type ShipmentRequestBody = z.infer<typeof ShipmentRequestBody>;
 export const DEFAULT_NEED_DAYS = 30;
 
 /** Codes of a refusal (4xx), kept by the caller in its outbox. */
-export type ApiRefusalCode = 'invalid_body' | 'invalid_request' | 'invalid_chrono_number' | 'invalid_modulus_deal' | 'chrono_number_taken' | 'invalid_site' | 'source_mismatch' | 'idempotency_conflict';
+export type ApiRefusalCode = 'invalid_body' | 'invalid_request' | 'invalid_chrono_number' | 'invalid_modulus_deal' | 'chrono_number_taken' | 'chrono_number_not_reserved' | 'keystone_unavailable' | 'invalid_site' | 'source_mismatch' | 'idempotency_conflict';
 
 export interface ApiRefusal {
   status: number;
@@ -158,12 +158,14 @@ const qty = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(
 /**
  * The shipment request a call creates, or why it is refused. `knownSite(code)` gives the country of a Vector site, null when
  * Vector has no such site (the destination is then the address sent); `keystoneCodes` are Keystone's project codes when
- * keystone.pub_projets is readable, else null (the chrono number is checked by its format only).
+ * keystone.pub_projets is readable, else null (the chrono number is checked by its format only); `chrono` is what Keystone's
+ * chrono says of the number (keystone.pub_numeros_projets, DK-3; absent or `off` = not checked): not reserved is a refusal
+ * (422), an unreadable source a 503 the caller retries.
  */
 export function planApiRequest(
   tool: ApiTool,
   b: ShipmentRequestBody,
-  ctx: { today: string; knownSite: (code: string) => string | null; keystoneCodes: readonly string[] | null },
+  ctx: { today: string; knownSite: (code: string) => string | null; keystoneCodes: readonly string[] | null; chrono?: ChronoReservation },
 ): { ok: true; plan: PlannedRequest } | { ok: false; refusal: ApiRefusal } {
   const refuse = (status: number, code: ApiRefusalCode, message: string) => ({ ok: false as const, refusal: { status, code, message } });
   if (!b.sourceRef.startsWith(`${tool}:`)) return refuse(422, 'source_mismatch', `sourceRef must start with "${tool}:"`);
@@ -179,6 +181,8 @@ export function planApiRequest(
   const im = checked.imputation;
   if (ctx.keystoneCodes?.includes(im.projectCode!))
     return refuse(409, 'chrono_number_taken', 'This number is a Keystone project: a spare part takes a number of its own from the chrono');
+  if (ctx.chrono?.state === 'not_reserved') return refuse(422, 'chrono_number_not_reserved', CHRONO_NOT_RESERVED);
+  if (ctx.chrono?.state === 'unavailable') return refuse(503, 'keystone_unavailable', CHRONO_UNAVAILABLE);
   const siteCode = b.to.siteCode?.trim() || null;
   const siteCountry = siteCode && FORMATS.siteCode.test(siteCode) ? ctx.knownSite(siteCode) : null;
   const country = (siteCountry ?? b.to.country).toUpperCase();

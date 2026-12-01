@@ -29,16 +29,35 @@ accès déclarés comme liens du registre de Matrix). Aucune migration de Vector
 | `keystone.pub_commandes_achat` | commandes d'achat (enlèvement fournisseur) | **à demander** (n'existe pas) |
 | `codex.pub_documents` | état et révision des documents cités | existe |
 | `modulus.pub_commandes_pieces` | offres et commandes de pièces de rechange (affaire, offre, n° de commande, n° de projet du chrono, articles sans prix), D-3 | **à demander** à Modulus (DMO-1) ; en attendant, références saisies |
-| chrono des numéros de projet (Keystone) | réservation d'un numéro de projet pour une pièce de rechange, sans projet Keystone (D-3) | **à demander** à Keystone (DK-3) : API ou fonction `pub_` ; en attendant, numéro saisi et contrôlé par sa forme |
+| `keystone.pub_numeros_projets` | numéros du chrono des projets réservés sans projet (DK-3) : le n° chrono d'une pièce de rechange (API de Modulus et saisie) doit y figurer | **publiée** par Keystone (lecteur `vector_app`) ; lue par `src/server/integrations/keystone/project-numbers.ts` selon `VECTOR_KEYSTONE_CHRONO` (§ 2 bis) |
 | `vigie.pub_ordres_modification` | rien au départ | — |
 | Sage (factures fournisseurs de fret) | rapprochement des coûts | fichier d'extraction comme Arche (AR-047, `ARCHE_SAGE_DIR`) : `VECTOR_SAGE_DIR` |
+
+## 2 bis. Contrôle du numéro chrono d'une pièce de rechange (DK-3)
+
+Une pièce de rechange porte un numéro du chrono des projets sans projet Keystone (D-3). Ce numéro, reçu de Modulus par l'API
+(`POST /api/v1/shipment-requests`) ou saisi dans le formulaire, est contrôlé d'abord par sa forme (`ABC-123`) et contre
+`keystone.pub_projets` (un numéro qui est un projet est refusé), puis, selon `VECTOR_KEYSTONE_CHRONO` (validée au démarrage,
+`.env.example`), contre les numéros réservés de `keystone.pub_numeros_projets` (colonne `code`) :
+
+| Mode | Contrôle |
+| --- | --- |
+| `off` (défaut) | aucun : la forme seule, comme avant |
+| `simulation` | les numéros réservés du jeu de démonstration (`SIMULATED_RESERVED_NUMBERS`) ; jamais le serveur commun |
+| `views` | une lecture de la vue sur le serveur commun (lien `lecture` de `vector_app`, accordé par Matrix) |
+
+Numéro non réservé : refus motivé (« n'est pas réservé dans le chrono des projets de Keystone », API `422
+chrono_number_not_reserved`). Vue illisible : refus motivé « source indisponible » (API `503 keystone_unavailable`, que Modulus
+rejoue), jamais une erreur de page ; rien n'est écrit. Règle pure `chronoReservationRefusal` de `src/domain/requests.ts`.
+Mise en service : `VECTOR_KEYSTONE_CHRONO=views` une fois le lien accordé par Matrix.
 
 ## 3. Écritures
 
 - **Vector → Codex** : dépôt des documents générés et des pièces (`POST /api/documents`, file `codex_outbox`).
 - **Vector → Vigie** : signalement d'un incident de sécurité ou de marchandise dangereuse par l'API de Vigie (à demander)
   ou une fonction `vigie.pub_signaler_incident_transport` (à demander) ; file `vigie_outbox` en attendant.
-- **Vector → Keystone** : réservation d'un numéro du chrono des projets pour une pièce de rechange (DK-3), quand l'API existera.
+- **Vector → Keystone** : aucune pour le chrono : le numéro d'une pièce de rechange est réservé par Modulus (`POST /api/v1/project-numbers`
+  de Keystone, DK-3) ; Vector le vérifie seulement dans `keystone.pub_numeros_projets` (§ 2 bis).
 - **Modulus → Vector** : création d'une demande de pièce de rechange à la commande (`POST /api/v1/shipment-requests`), DMO-1 ;
   **construite** (demande DV-1 de Modulus, 1er déc. 2026 ; contrat `docs/API.md`).
 - **Keystone → Vector** : création d'une demande d'expédition depuis l'écran projet (`POST /api/v1/shipment-requests`,

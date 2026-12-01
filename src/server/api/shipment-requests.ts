@@ -14,6 +14,7 @@ import { writeAudit } from '@/server/db/helpers';
 import { apiCalls, shipmentRequests, sites, users } from '@/server/db/schema';
 import type { Tx } from '@/server/db/types';
 import { businessToday } from '@/server/clock';
+import { checkChronoNumber } from '@/server/integrations/keystone/project-numbers';
 import { readKeystoneProjects } from '@/server/integrations/keystone/projects';
 import { nextRef } from '@/server/shipping/write';
 
@@ -59,7 +60,7 @@ async function replayOf(t: Tx, tool: ApiTool, key: string, sourceRef: string): P
 
 /**
  * Creates the shipment request of a call (or answers the one already created). `idempotencyKey` defaults to the body's
- * sourceRef. Keystone's projects are read before the transaction (another tool's view; unreadable = format check only).
+ * sourceRef. Keystone's projects and its reserved chrono numbers are read before the transaction (other tools' views).
  */
 export async function createShipmentRequestFromApi(tool: ApiTool, body: ShipmentRequestBody, idempotencyKey: string | null): Promise<ApiOutcome> {
   const key = idempotencyKey ?? body.sourceRef;
@@ -70,12 +71,14 @@ export async function createShipmentRequestFromApi(tool: ApiTool, body: Shipment
   if (early) return early;
   const projects = await readKeystoneProjects();
   const keystoneCodes = projects.state === 'available' ? projects.rows.map((r) => r.code) : null;
+  // DK-3: the chrono number must be reserved in Keystone (VECTOR_KEYSTONE_CHRONO; off = format only).
+  const chrono = await checkChronoNumber(body.chronoNumber.trim().toUpperCase());
   try {
     return await db.transaction(async (t): Promise<ApiOutcome> => {
       const again = await replayOf(t, tool, key, body.sourceRef);
       if (again) return again;
       const known = new Map((await t.select({ code: sites.code, country: sites.country }).from(sites).where(eq(sites.active, true))).map((s) => [s.code, s.country]));
-      const planned = planApiRequest(tool, body, { today, knownSite: (c) => known.get(c) ?? null, keystoneCodes });
+      const planned = planApiRequest(tool, body, { today, knownSite: (c) => known.get(c) ?? null, keystoneCodes, chrono });
       if (!planned.ok) return { kind: 'refused', refusal: planned.refusal };
       const p = planned.plan;
       const from = await departure(t);

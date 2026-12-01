@@ -85,6 +85,28 @@ export function chronoNumberClash(number: string, keystoneCodes: readonly string
 }
 
 /**
+ * What Keystone's chrono says of a spare part's number (DK-3, keystone.pub_numeros_projets): not checked (`off`, the format
+ * alone), reserved (by which tool, for which reference), not reserved, or the source could not be read.
+ */
+export type ChronoReservation =
+  | { state: 'off' }
+  | { state: 'reserved'; tool: string | null; reference: string | null }
+  | { state: 'not_reserved' }
+  | { state: 'unavailable'; reason: string };
+
+/** Refusal of a chrono number not reserved in Keystone. */
+export const CHRONO_NOT_RESERVED = 'This number is not reserved in Keystone’s project chrono: reserve it first (DK-3)';
+/** Refusal when Keystone's chrono cannot be read (source unavailable): the number cannot be checked. */
+export const CHRONO_UNAVAILABLE = 'Keystone’s project chrono is unavailable (source unavailable): the number cannot be checked, try again later';
+
+/** Why a spare part's chrono number is refused after Keystone's chrono was asked, or null when it may be used. */
+export function chronoReservationRefusal(r: ChronoReservation): string | null {
+  if (r.state === 'not_reserved') return CHRONO_NOT_RESERVED;
+  if (r.state === 'unavailable') return CHRONO_UNAVAILABLE;
+  return null;
+}
+
+/**
  * Who records the reception of a shipment (T-4): Keystone when one of its requests is a Keystone project (with the punch-list
  * reserves), else the requester in Vector.
  */

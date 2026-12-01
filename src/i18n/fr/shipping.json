@@ -878,7 +878,6 @@
  "This number is a Keystone project: a spare part takes a number of its own from the chrono": "Ce numéro est un projet Keystone : une pièce de rechange prend son propre numéro dans le chrono",
  "The reception of a project shipment is recorded in Keystone": "La réception d’une expédition de projet se pointe dans Keystone",
  "Confirm the reception": "Confirmer la réception",
- "Screening older than six months: to redo (D-9)": "Criblage de plus de six mois : à refaire (D-9)",
  "Project chrono, no Keystone project": "Chrono des projets, sans projet Keystone",
  "Modulus offer": "Offre Modulus",
  "Modulus deal": "Affaire Modulus",
@@ -892,6 +891,11 @@
  "Other shipments": "Autres expéditions",
  "Without detail: only the shipments of your requests open": "Sans détail : seules les expéditions de vos demandes s’ouvrent",
  "Spare-part offers and orders: deal, offer, chrono project number (D-3)": "Offres et commandes de pièces de rechange : affaire, offre, numéro de projet du chrono (D-3)",
- "Reserve a project number for a spare part, without a Keystone project (D-3)": "Réserver un numéro de projet pour une pièce de rechange, sans projet Keystone (D-3)",
- "Created by": "Créée par"
+ "Created by": "Créée par",
+ "Screening expired: older than six months, to redo (D-9)": "Criblage expiré : plus de six mois, à refaire (D-9)",
+ "Screening expired: to redo before booking": "Criblage expiré : à refaire avant la réservation",
+ "The sanctions screening is more than six months old: screen the consignee again (D-9)": "Le criblage sanctions a plus de six mois : cribler de nouveau le destinataire (D-9)",
+ "Chrono number of a spare part checked as reserved in Keystone (VECTOR_KEYSTONE_CHRONO)": "Numéro chrono d’une pièce de rechange vérifié comme réservé dans Keystone (VECTOR_KEYSTONE_CHRONO)",
+ "This number is not reserved in Keystone’s project chrono: reserve it first (DK-3)": "Ce numéro n’est pas réservé dans le chrono des projets de Keystone : le réserver d’abord (DK-3)",
+ "Keystone’s project chrono is unavailable (source unavailable): the number cannot be checked, try again later": "Le chrono des projets de Keystone est indisponible (source indisponible) : le numéro ne peut pas être vérifié, réessayer plus tard"
 }
