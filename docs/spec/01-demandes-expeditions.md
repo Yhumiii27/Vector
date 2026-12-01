@@ -99,7 +99,7 @@ draft ──► planned ──► booked ──► picked_up ──► in_transi
 | Transition | Condition (bloquante) |
 | --- | --- |
 | draft → planned | départ, arrivée, mode, Incoterm, au moins un colis avec dimensions et poids |
-| planned → booked | une cotation attribuée **et** une réservation (n°, transporteur) ; contrôle export « soldé » pour l'international ; colisage validé |
+| planned → booked | une cotation attribuée **et** une réservation (n°, transporteur) ; contrôle export « soldé » pour l'international (un criblage sanctions de plus de six mois ne le solde plus, D-9) ; colisage validé |
 | booked → picked_up | date réelle d'enlèvement ; documents « avant départ » de la checklist présents (ou exception motivée) |
 | picked_up → in_transit | départ réel du transport principal (ATD) ; pour l'export UE : MRN reçu |
 | in_transit → arrived | arrivée réelle (ATA) au port / aéroport / dépôt de destination |
@@ -108,6 +108,9 @@ draft ──► planned ──► booked ──► picked_up ──► in_transi
 | * → cancelled | motif ; impossible après `picked_up` (un retour se fait par une nouvelle expédition) |
 | * → on_hold | motif (douane bloquée, paiement LC, attente client) ; la reprise revient à l'état d'avant |
 
-Chaque transition est journalisée (auteur, date, motif). Le statut de Keystone R-158 (`draft`, `prepared`, `picked_up`,
+Chaque transition se fait en une transaction (`transitionAction`) : la ligne de l'expédition est verrouillée, les faits datés
+(date réelle, preuve de livraison, signataire, réserves) sont écrits, les règles sont évaluées sur ce que lit cette même
+transaction, puis l'état, le jalon et la ligne d'audit (qui reprend ces faits) sont écrits ; une transition refusée n'écrit
+rien. Chaque transition est journalisée (auteur, date, motif). Le statut de Keystone R-158 (`draft`, `prepared`, `picked_up`,
 `in_transit`, `arrived`, `received`, `closed`) se déduit de celui de Vector pour la vue `pub_expeditions` (contrat repris,
 § 05).

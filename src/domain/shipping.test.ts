@@ -1,7 +1,7 @@
 // Value tests of Vector's pure rules (docs/spec/01–04).
 import { describe, expect, it } from 'vitest';
 import { noticeDeadline, regimeOf, timeBar } from './claims';
-import { complianceCleared, proposedChecks, waiverBlockers } from './compliance';
+import { complianceCleared, complianceClearedOn, effectiveCheckState, hasExpiredScreening, proposedChecks, recordedOn, screeningExpired, waiverBlockers } from './compliance';
 import { costSummary, costsReconciled, estimateFreight, rateOn, toEur } from './costs';
 import { checklist, expectedDocuments, lcWarnings, missingBefore, type ChecklistFacts } from './documents';
 import { currentEta, cutoffSoon, lateMilestones, lateness } from './eta';
@@ -72,7 +72,7 @@ describe('Incoterms', () => {
 
 const baseFacts: ShipmentFacts = {
   state: 'draft', previousState: null, hasRoute: true, hasMode: true, hasIncoterm: true, packages: 2, packagesMeasured: true, packingValidated: true,
-  awardedQuote: true, booking: true, international: true, complianceCleared: true, needsMrn: true, hasMrn: true, missingBeforePickup: 0,
+  awardedQuote: true, booking: true, international: true, complianceCleared: true, screeningExpired: false, needsMrn: true, hasMrn: true, missingBeforePickup: 0,
   pickedUpOn: '2026-11-02', departedOn: '2026-11-04', arrivedOn: '2026-11-20', deliveredOn: '2026-11-22', podReference: true, openIncidents: 0, costsReconciled: true,
 };
 
@@ -91,6 +91,9 @@ describe('shipment states', () => {
     expect(blockers('plan', { ...baseFacts, packages: 0, hasIncoterm: false })).toEqual(['The Incoterm is required', 'At least one package is required']);
     expect(blockers('book', { ...baseFacts, state: 'planned', complianceCleared: false })).toEqual(['The export compliance checklist is not cleared']);
     expect(blockers('book', { ...baseFacts, state: 'planned', complianceCleared: false, international: false })).toEqual([]);
+    expect(blockers('book', { ...baseFacts, state: 'planned', complianceCleared: false, screeningExpired: true })).toEqual([
+      'The sanctions screening is more than six months old: screen the consignee again (D-9)', 'The export compliance checklist is not cleared',
+    ]);
     expect(blockers('depart', { ...baseFacts, state: 'picked_up', hasMrn: false })).toEqual(['The export declaration (MRN) is missing']);
     expect(blockers('arrive', { ...baseFacts, state: 'in_transit', arrivedOn: '2026-11-01' })).toEqual(['The arrival is before the departure']);
     expect(blockers('close', { ...baseFacts, state: 'delivered', costsReconciled: false })).toEqual(['Invoiced costs are not reconciled']);
@@ -215,6 +218,27 @@ describe('compliance', () => {
       .toMatchObject({ destination: 'pending', dual_use: 'blocked', dangerous_goods: 'ok', end_use: 'pending' });
     expect(complianceCleared(['ok', 'na', 'waived'])).toBe(true);
     expect(complianceCleared(['ok', 'pending'])).toBe(false);
+  });
+  it('D-9: an ok screening is valid six months, then counts as pending again', () => {
+    expect(screeningExpired('2026-05-01', '2026-11-01')).toBe(false);
+    expect(screeningExpired('2026-05-01', '2026-11-02')).toBe(true);
+    expect(screeningExpired(null, '2026-11-02')).toBe(false);
+    const checks = [
+      { check: 'destination' as const, state: 'ok' as const, on: '2026-01-10' },
+      { check: 'screening' as const, state: 'ok' as const, on: '2026-04-20' },
+      { check: 'dual_use' as const, state: 'na' as const, on: null },
+    ];
+    expect(complianceClearedOn(checks, '2026-10-20')).toBe(true);
+    expect(hasExpiredScreening(checks, '2026-10-20')).toBe(false);
+    expect(complianceClearedOn(checks, '2026-10-21')).toBe(false);
+    expect(hasExpiredScreening(checks, '2026-10-21')).toBe(true);
+    expect(effectiveCheckState(checks[1], '2026-10-21')).toBe('pending');
+    // Only the screening expires; a waived screening is as recorded.
+    expect(effectiveCheckState(checks[0], '2030-01-01')).toBe('ok');
+    expect(effectiveCheckState({ check: 'screening', state: 'waived', on: '2020-01-01' }, '2026-10-21')).toBe('waived');
+    // The day of a record is its Paris day (23:30 UTC on 30 April = 1 May in Paris).
+    expect(recordedOn(new Date('2026-04-30T23:30:00Z'))).toBe('2026-05-01');
+    expect(recordedOn(null)).toBeNull();
     expect(waiverBlockers('destination', 'embargoed', 'x', true)).toEqual(['An embargoed destination cannot be waived']);
     expect(waiverBlockers('screening', 'none', '', false)).toHaveLength(2);
   });

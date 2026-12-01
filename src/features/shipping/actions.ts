@@ -6,7 +6,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { complianceCleared, waiverBlockers } from '@/domain/compliance';
 import { rateOn } from '@/domain/costs';
-import { chronoNumberClash, modulusReference, receptionIn, requestOriginCheck } from '@/domain/requests';
+import { chronoNumberClash, chronoReservationRefusal, modulusReference, receptionIn, requestOriginCheck } from '@/domain/requests';
 import { INCOTERM_BY_CODE } from '@/domain/incoterms';
 import { can, FORBIDDEN } from '@/domain/rights';
 import { awardBlockers, rankQuotes } from '@/domain/quotes';
@@ -21,7 +21,8 @@ import {
   appSettings, bookings, complianceChecks, costLines, countries, customsDeclarations, exchangeRates, hsCodes, incidents, loads, milestones, outbox,
   packageLines, packages, partners, quotes, rfqInvitations, rfqs, shipmentAllocations, shipmentDocuments, shipmentRequests, shipments, sites,
 } from '@/server/db/schema';
-import { loadWorld } from '@/server/dal/world';
+import { loadWorld, shipmentViewIn } from '@/server/dal/world';
+import { checkChronoNumber } from '@/server/integrations/keystone/project-numbers';
 import { readKeystoneProjects } from '@/server/integrations/keystone/projects';
 import { businessToday } from '@/server/clock';
 import { Refusal, audit, bool, isoDay, nextRef, num, opt, reasonOf, run, shipmentFor, str, touch, tx, viewerWith, type ActionResult } from '@/server/shipping/write';
@@ -69,6 +70,11 @@ export async function createRequestAction(_: Prev, fd: FormData): Promise<Action
     const im = checked.imputation;
     if (im.projectSource === 'chrono' && chronoNumberClash(im.projectCode!, await keystoneProjectCodes()) === 'keystone_project')
       throw new Refusal('This number is a Keystone project: a spare part takes a number of its own from the chrono');
+    if (im.projectSource === 'chrono') {
+      // DK-3: the number must be reserved in Keystone's chrono (VECTOR_KEYSTONE_CHRONO; off = its format only).
+      const refused = chronoReservationRefusal(await checkChronoNumber(im.projectCode!));
+      if (refused) throw new Refusal(refused);
+    }
     if (input.readyOn > input.neededOn) throw new Refusal('The date of need is before the ready date');
     if (input.incoterm && !INCOTERM_BY_CODE[input.incoterm]) throw new Refusal('Unknown Incoterm');
     await tx(async (t, today) => {
@@ -210,15 +216,6 @@ export async function transitionAction(_: Prev, fd: FormData): Promise<ActionRes
     const t = z.enum(['plan', 'book', 'pickup', 'depart', 'arrive', 'deliver', 'close', 'cancel', 'hold', 'resume', 'reopen']).parse(str(fd, 'transition')) as Transition;
     // T-4: the requester confirms the reception of a shipment without a Keystone project (Keystone records the others).
     const v = t === 'deliver' ? await viewerWith('request') : await viewerWith('track');
-    if (t === 'deliver' && !can(v.roles, 'track')) {
-      const own = await tx(async (db) => {
-        const s = await shipmentFor(db, v, ref);
-        const reqs = await db.select({ projectSource: shipmentRequests.projectSource }).from(shipmentAllocations)
-          .innerJoin(shipmentRequests, eq(shipmentRequests.id, shipmentAllocations.requestId)).where(eq(shipmentAllocations.shipmentId, s.id));
-        return receptionIn(reqs);
-      });
-      if (own !== 'vector') throw new Refusal('The reception of a project shipment is recorded in Keystone');
-    }
     const reason = NEEDS_REASON.includes(t) || bool(fd, 'force') ? reasonOf(fd) : opt(fd, 'reason');
     const force = bool(fd, 'force');
     if (force && !can(v.roles, 'award_any')) throw new Refusal('Only the shipping manager closes without reconciled costs');
@@ -226,9 +223,17 @@ export async function transitionAction(_: Prev, fd: FormData): Promise<ActionRes
     if (date) isoDay.parse(date);
     const today = await businessToday();
     if (date && date > today) throw new Refusal('An actual date cannot be in the future');
+    // One transaction: the shipment row is locked, the dated facts (actual date, proof of delivery) are written, the rules are
+    // asked on the facts read in this same transaction, then the state, the milestone and the audit row are written. A refusal
+    // rolls everything back: nothing is kept of a refused transition.
     await tx(async (db) => {
-      const s = await shipmentFor(db, v, ref);
-      // Dated transitions record their actual date first, then the rules decide on the new facts.
+      const s0 = await shipmentFor(db, v, ref);
+      const [s] = await db.select().from(shipments).where(eq(shipments.id, s0.id)).for('update');
+      if (t === 'deliver' && !can(v.roles, 'track')) {
+        const reqs = await db.select({ projectSource: shipmentRequests.projectSource }).from(shipmentAllocations)
+          .innerJoin(shipmentRequests, eq(shipmentRequests.id, shipmentAllocations.requestId)).where(eq(shipmentAllocations.shipmentId, s.id));
+        if (receptionIn(reqs) !== 'vector') throw new Refusal('The reception of a project shipment is recorded in Keystone');
+      }
       const patch: Partial<typeof shipments.$inferInsert> = {};
       if (t === 'pickup') patch.pickedUpOn = date ?? s.pickedUpOn ?? today;
       if (t === 'depart') patch.atd = date ?? s.atd ?? today;
@@ -240,27 +245,27 @@ export async function transitionAction(_: Prev, fd: FormData): Promise<ActionRes
         patch.deliveryReserves = opt(fd, 'deliveryReserves');
       }
       if (Object.keys(patch).length) await db.update(shipments).set(patch).where(eq(shipments.id, s.id));
-    });
-    // The actual date (a fact) is kept even if the transition is then refused. The facts come from the world loader, read after
-    // the date was written; the state changes in its own transaction, which checks the state did not move meanwhile.
-    const world = await loadWorld(v, today);
-    const view = world.shipments.find((x) => x.s.ref === ref);
-    if (!view) throw new Refusal('Shipment not found');
-    const b = blockers(t, view.facts, { force });
-    if (b.length) throw new Refusal(b[0]);
-    await tx(async (db) => {
-      const s = await shipmentFor(db, v, ref);
-      if (s.state !== view.s.state) throw new Refusal('The shipment changed meanwhile, reload the page');
+      const view = await shipmentViewIn(db, v, today, ref);
+      if (!view) throw new Refusal('Shipment not found');
+      const b = blockers(t, view.facts, { force });
+      if (b.length) throw new Refusal(b[0]);
       const to = targetOf(t, { state: s.state as ShipmentState, previousState: (s.previousState as ShipmentState) ?? null });
       await db.update(shipments).set({
         state: to, previousState: to === 'on_hold' ? s.state : null, stateReason: to === 'on_hold' || to === 'cancelled' ? reason : null, updatedAt: new Date(),
       }).where(eq(shipments.id, s.id));
-      if (t === 'depart') await db.insert(milestones).values({ shipmentId: s.id, code: 'departed', actualOn: date ?? today }).onConflictDoUpdate({ target: [milestones.shipmentId, milestones.code], set: { actualOn: date ?? today, updatedAt: new Date() } });
-      if (t === 'arrive') await db.insert(milestones).values({ shipmentId: s.id, code: 'arrived', actualOn: date ?? today }).onConflictDoUpdate({ target: [milestones.shipmentId, milestones.code], set: { actualOn: date ?? today, updatedAt: new Date() } });
-      if (t === 'deliver') await db.insert(milestones).values({ shipmentId: s.id, code: 'delivered', actualOn: date ?? today }).onConflictDoUpdate({ target: [milestones.shipmentId, milestones.code], set: { actualOn: date ?? today, updatedAt: new Date() } });
-      if (t === 'pickup') await db.insert(milestones).values({ shipmentId: s.id, code: 'pickup', actualOn: date ?? today }).onConflictDoUpdate({ target: [milestones.shipmentId, milestones.code], set: { actualOn: date ?? today, updatedAt: new Date() } });
+      const milestone = t === 'depart' ? 'departed' : t === 'arrive' ? 'arrived' : t === 'deliver' ? 'delivered' : t === 'pickup' ? 'pickup' : null;
+      const actualOn = date ?? today;
+      if (milestone)
+        await db.insert(milestones).values({ shipmentId: s.id, code: milestone, actualOn })
+          .onConflictDoUpdate({ target: [milestones.shipmentId, milestones.code], set: { actualOn, updatedAt: new Date() } });
+      const facts = [
+        milestone ? `actual date ${t === 'depart' ? patch.atd : t === 'arrive' ? patch.ata : t === 'deliver' ? patch.deliveredOn : patch.pickedUpOn}` : null,
+        t === 'deliver' && patch.podCodexRef ? `POD ${patch.podCodexRef}` : null,
+        t === 'deliver' && patch.podSignedBy ? `signed by ${patch.podSignedBy}` : null,
+        t === 'deliver' && patch.deliveryReserves ? `reserves: ${patch.deliveryReserves}` : null,
+      ].filter(Boolean).join(' · ');
       await audit(db, v, {
-        objectRef: ref, change: `state: ${SHIPMENT_STATE_LABEL[s.state as ShipmentState]} → ${SHIPMENT_STATE_LABEL[to]} (${TRANSITION_LABEL[t]})${force ? ' · forced' : ''}`,
+        objectRef: ref, change: `state: ${SHIPMENT_STATE_LABEL[s.state as ShipmentState]} → ${SHIPMENT_STATE_LABEL[to]} (${TRANSITION_LABEL[t]})${force ? ' · forced' : ''}${facts ? ` · ${facts}` : ''}`,
         area: 'Shipments', entityType: 'shipment', entityId: s.id, reason,
       });
     });

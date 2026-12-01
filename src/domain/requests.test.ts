@@ -1,7 +1,7 @@
 // Value tests of the request rules by origin (D-2, D-3, T-4) and of the screening validity (D-9).
 import { describe, expect, it } from 'vitest';
 import { screeningExpired } from './compliance';
-import { chronoNumberClash, modulusReference, receptionIn, requestOriginCheck, type RequestOriginInput } from './requests';
+import { CHRONO_NOT_RESERVED, CHRONO_UNAVAILABLE, chronoNumberClash, chronoReservationRefusal, modulusReference, receptionIn, requestOriginCheck, type RequestOriginInput } from './requests';
 
 const base: RequestOriginInput = { origin: 'spare_part', keystoneProject: null, chronoNumber: null, costCode: null, modulusDeal: null, modulusOffer: null, orderRef: null, incoterm: null };
 
@@ -29,6 +29,13 @@ describe('spare parts come from a Modulus offer and carry a chrono project numbe
     expect(chronoNumberClash('MCC-073', null)).toBe('unchecked');
     expect(chronoNumberClash('MCC-073', ['HLT-026'])).toBe('free');
     expect(chronoNumberClash('HLT-026', ['HLT-026'])).toBe('keystone_project');
+  });
+  it('DK-3: a number not reserved in Keystone’s chrono is refused; an unreadable chrono refuses with its reason', () => {
+    expect(chronoReservationRefusal({ state: 'off' })).toBeNull();
+    expect(chronoReservationRefusal({ state: 'reserved', tool: 'modulus', reference: null })).toBeNull();
+    expect(chronoReservationRefusal({ state: 'not_reserved' })).toBe(CHRONO_NOT_RESERVED);
+    expect(chronoReservationRefusal({ state: 'unavailable', reason: 'x' })).toBe(CHRONO_UNAVAILABLE);
+    expect(CHRONO_UNAVAILABLE).toContain('source unavailable');
   });
   it('only a spare part refers to Modulus or to a chrono number', () => {
     const p = { ...base, origin: 'project' as const, keystoneProject: 'hlt-026' };

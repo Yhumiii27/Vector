@@ -1,5 +1,6 @@
 // Export compliance checklist (docs/spec/03 § 2). Pure: which checks apply, their proposed state, and whether the
 // checklist is cleared.
+import { todayOf } from './clock';
 import type { CheckState, ComplianceCheck, CountryRisk } from './vocab';
 
 export interface ComplianceFacts {
@@ -48,3 +49,29 @@ export function screeningExpired(screenedOn: string | null, today: string): bool
   d.setUTCMonth(d.getUTCMonth() + SCREENING_VALID_MONTHS);
   return d.toISOString().slice(0, 10) < today;
 }
+
+/** Business day (Europe/Paris) of the instant a check was recorded, null when it was never recorded. */
+export const recordedOn = (at: Date | null): string | null => (at ? todayOf({ kind: 'real' }, at) : null);
+
+/** A check as recorded: its state and the business day it was recorded on. */
+export interface RecordedCheck {
+  check: ComplianceCheck;
+  state: CheckState;
+  on: string | null;
+}
+
+/**
+ * The state a recorded check counts for on `today`: an "ok" sanctions screening older than six months counts as pending
+ * again (D-9), so the checklist is no longer cleared until the consignee is screened again. Every other state is as recorded.
+ */
+export function effectiveCheckState(c: RecordedCheck, today: string): CheckState {
+  return c.check === 'screening' && c.state === 'ok' && screeningExpired(c.on, today) ? 'pending' : c.state;
+}
+
+/** True when the checklist holds an "ok" screening that has expired on `today` (D-9). */
+export const hasExpiredScreening = (checks: readonly RecordedCheck[], today: string) =>
+  checks.some((c) => c.check === 'screening' && c.state === 'ok' && screeningExpired(c.on, today));
+
+/** Cleared on `today`: every check ok, not applicable or waived, an expired screening counting as pending (D-9). */
+export const complianceClearedOn = (checks: readonly RecordedCheck[], today: string) =>
+  complianceCleared(checks.map((c) => effectiveCheckState(c, today)));

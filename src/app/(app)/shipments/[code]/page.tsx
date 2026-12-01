@@ -13,7 +13,6 @@ import { ActionLink } from '@/components/app/ActionForm';
 import { Tag } from '@norma/charte/ds/Tag';
 import { Table, Td, Th } from '@norma/charte/ds/Table';
 import { noticeDeadline, regimeOf, REGIME_LABEL } from '@/domain/claims';
-import { screeningExpired } from '@/domain/compliance';
 import { modulusReference, receptionIn } from '@/domain/requests';
 import { lcWarnings } from '@/domain/documents';
 import { lateMilestones } from '@/domain/eta';
@@ -347,7 +346,7 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
                 ]} />
               ) : <EmptyState>{t('No customs declaration yet.')}</EmptyState>}
             </SectionCard>
-            <SectionCard title={t('Export compliance')} hint={t(v.complianceOk ? 'Cleared' : 'To clear before booking')}>
+            <SectionCard title={t('Export compliance')} hint={t(v.complianceOk ? 'Cleared' : v.screeningExpired ? 'Screening expired: to redo before booking' : 'To clear before booking')}>
               <Table size={12.5}>
                 <tbody>
                   {COMPLIANCE_CHECKS.map((c) => {
@@ -355,7 +354,7 @@ export default async function ShipmentPage({ params, searchParams }: { params: P
                     return (
                       <tr key={c}>
                         <Td>{t(COMPLIANCE_CHECK_LABEL[c])}{row?.detail && <div className={s.muted}>{row.detail}</div>}{row?.reason && <div className={s.muted}>{t('Waiver')}: {row.reason}</div>}</Td>
-                        <Td nowrap><CheckTag state={row?.state ?? 'pending'} t={t} />{row?.byName && <div className={s.muted}>{row.byName}</div>}{c === 'screening' && row?.state === 'ok' && screeningExpired(row.at ? row.at.toISOString().slice(0, 10) : null, today) && <div className={s.muted}>{t('Screening older than six months: to redo (D-9)')}</div>}</Td>
+                        <Td nowrap><CheckTag state={row?.state ?? 'pending'} t={t} />{row?.byName && <div className={s.muted}>{row.byName}</div>}{c === 'screening' && row?.state === 'ok' && v.screeningExpired && <div className={s.muted}>{t('Screening expired: older than six months, to redo (D-9)')}</div>}</Td>
                         <Td>{can(viewer.roles, 'comply') && !closed && <ComplianceForm shipRef={v.s.ref} check={c} state={row?.state ?? 'pending'} />}</Td>
                       </tr>
                     );

@@ -101,6 +101,14 @@ describe('parseConfig', () => {
     expect(bad.config.api.clients).toEqual([]);
   });
 
+  it('Keystone chrono check (DK-3): off by default, simulation or views, anything else refused', () => {
+    expect(parse({}).config.keystone).toEqual({ chrono: 'off' });
+    expect(parse({ VECTOR_KEYSTONE_CHRONO: 'Views' }).config.keystone).toEqual({ chrono: 'views' });
+    expect(parse({ VECTOR_KEYSTONE_CHRONO: 'simulation' }).config.keystone).toEqual({ chrono: 'simulation' });
+    expect(vars(parse({ VECTOR_KEYSTONE_CHRONO: 'api' }).errors)).toEqual(['VECTOR_KEYSTONE_CHRONO']);
+    expect(vars(parse({ NODE_ENV: 'production', VECTOR_AUTH: 'demo', VECTOR_KEYSTONE_CHRONO: 'simulation' }).warnings)).toContain('VECTOR_KEYSTONE_CHRONO');
+  });
+
   it('redactUrl hides the password; every variable is known', () => {
     expect(redactUrl(DB)).toBe('postgres://vector_app:***@db:5432/atrium');
     expect(redactUrl('nope')).toBe('[invalid URL]');

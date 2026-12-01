@@ -15,7 +15,7 @@ export const CONNECTORS: readonly ConnectorDef[] = [
   { tool: 'Keystone', object: 'keystone.pub_projets, pub_articles, pub_nomenclatures', nature: 'read', how: 'Projects, articles, HS codes, packing check', state: 'waiting', request: 'DM-2' },
   { tool: 'Keystone', object: 'vector.pub_expeditions, vector.pub_colis', nature: 'read', how: 'Keystone and Arche read Vector (transition R-158)', state: 'waiting', request: 'DM-3, DK-1, DA-1' },
   { tool: 'Modulus', object: 'modulus.pub_commandes_pieces (to be published)', nature: 'read', how: 'Spare-part offers and orders: deal, offer, chrono project number (D-3)', state: 'waiting', request: 'DMO-1' },
-  { tool: 'Keystone', object: 'Project-number chrono (API to be provided)', nature: 'write', how: 'Reserve a project number for a spare part, without a Keystone project (D-3)', state: 'waiting', request: 'DK-3' },
+  { tool: 'Keystone', object: 'keystone.pub_numeros_projets', nature: 'read', how: 'Chrono number of a spare part checked as reserved in Keystone (VECTOR_KEYSTONE_CHRONO)', state: 'waiting', request: 'DK-3' },
   { tool: 'Codex', object: 'POST /api/documents', nature: 'write', how: 'Deposit of generated documents (outbox)', state: 'simulated', request: 'DC-1' },
   { tool: 'Codex', object: 'codex.pub_documents', nature: 'read', how: 'State of the documents cited', state: 'waiting', request: 'DM-2' },
   { tool: 'Vigie', object: 'API of Vigie (to be provided)', nature: 'write', how: 'Dangerous goods notices and transport incidents (outbox)', state: 'simulated', request: 'DV-1' },

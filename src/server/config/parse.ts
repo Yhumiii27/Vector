@@ -65,6 +65,12 @@ export interface VectorConfig {
    * null = the first active warehouse).
    */
   api: { clients: ApiClient[]; sparePartsSite: string | null };
+  /**
+   * Check of a spare part's chrono number against Keystone's reserved numbers (keystone.pub_numeros_projets, DK-3;
+   * VECTOR_KEYSTONE_CHRONO): `off` (default) = its format only; `simulation` = the demo data set's reserved numbers;
+   * `views` = the view on the shared server (unreadable = the request is refused, "source unavailable").
+   */
+  keystone: { chrono: KeystoneChronoMode };
   /** Secret values present in the environment: the logger masks them wherever they appear. */
   secrets: string[];
 }
@@ -100,6 +106,10 @@ const toolKeys = z.string().transform((v, ctx) => {
   }
   return r.keys;
 });
+
+/** How a spare part's chrono number is checked against Keystone's reserved numbers (DK-3). */
+export const KEYSTONE_CHRONO_MODES = ['off', 'simulation', 'views'] as const;
+export type KeystoneChronoMode = (typeof KEYSTONE_CHRONO_MODES)[number];
 
 /** One schema per variable (input: the trimmed string, undefined when unset or blank). */
 const VARS = {
@@ -160,6 +170,12 @@ const VARS = {
   VECTOR_API_TOKENS: toolKeys.optional(),
   VECTOR_API_SECRETS: toolKeys.optional(),
   VECTOR_SPARE_PARTS_SITE: z.string().regex(/^[a-z0-9_-]{2,32}$/, 'must be the code of a Vector site').optional(),
+  // Chrono numbers of the spare parts checked against keystone.pub_numeros_projets (DK-3): off (default), simulation, views.
+  VECTOR_KEYSTONE_CHRONO: z
+    .string()
+    .transform((v) => v.toLowerCase())
+    .pipe(z.enum(KEYSTONE_CHRONO_MODES, { message: 'must be "off", "simulation" or "views"' }))
+    .optional(),
 } as const;
 
 export type ConfigVariable = keyof typeof VARS;
@@ -250,6 +266,8 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
     warnings.push({ variable: 'VECTOR_MAIL_TRANSPORT', message: 'is "file" in production: the messages (RFQs, notices) are written to a folder, not sent' });
   if (production && v.VECTOR_CLOCK?.kind === 'fixed')
     warnings.push({ variable: 'VECTOR_CLOCK', message: 'pins the business date in production: lateness, due dates and dated writes ignore the real date' });
+  if (production && v.VECTOR_KEYSTONE_CHRONO === 'simulation')
+    warnings.push({ variable: 'VECTOR_KEYSTONE_CHRONO', message: 'is "simulation" in production: chrono numbers are checked against the demo data set, not Keystone' });
   const clients = apiClients(v.VECTOR_API_TOKENS ?? {}, v.VECTOR_API_SECRETS ?? {});
   const apiKeys = clients.flatMap((c) => [c.token, c.secret]);
   const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL), ...apiKeys].filter((s): s is string => !!s && s.length >= 4);
@@ -273,6 +291,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
         from: v.VECTOR_MAIL_FROM ?? DEFAULT_MAIL_FROM,
       },
       api: { clients, sparePartsSite: v.VECTOR_SPARE_PARTS_SITE ?? null },
+      keystone: { chrono: v.VECTOR_KEYSTONE_CHRONO ?? 'off' },
       seed: v.VECTOR_SEED ?? 'demo',
       seedExplicit: v.VECTOR_SEED != null,
       clock: v.VECTOR_CLOCK ?? null,

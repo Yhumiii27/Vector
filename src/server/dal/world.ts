@@ -7,7 +7,7 @@ import 'server-only';
 import { inArray } from 'drizzle-orm';
 import { cache } from 'react';
 import { checklist, expectedDocuments, type ChecklistLine } from '@/domain/documents';
-import { complianceCleared } from '@/domain/compliance';
+import { complianceClearedOn, hasExpiredScreening, recordedOn, type RecordedCheck } from '@/domain/compliance';
 import { costSummary, costsReconciled, rateOn, type CostSummary, type Rate } from '@/domain/costs';
 import { lateness, type Lateness } from '@/domain/eta';
 import { seaOnlyMismatch } from '@/domain/incoterms';
@@ -15,7 +15,7 @@ import { chargeableWeight, hsSummary, outOfGauge, packingTotals, valueByCurrency
 import { can } from '@/domain/rights';
 import { blockers, forwardOf, type ShipmentFacts, type Transition } from '@/domain/shipment-state';
 import type { CountryRisk, DocumentKind, LoadType, ShipmentState } from '@/domain/vocab';
-import { getDb } from '@/server/db/client';
+import { getDb, type DB, type Tx } from '@/server/db/client';
 import {
   bookings, complianceChecks, costLines, countries, customsDeclarations, exchangeRates, incidents, loads, milestones, packageLines, packages, partners,
   quotes, rfqInvitations, rfqs, shipmentAllocations, shipmentDocuments, shipmentRequests, shipments, sites,
@@ -67,6 +67,8 @@ export interface ShipmentView {
   facts: ShipmentFacts;
   incotermWarning: boolean;
   complianceOk: boolean;
+  /** The "ok" sanctions screening is older than six months (D-9). */
+  screeningExpired: boolean;
 }
 
 /** A shipment a requester may not open (U-3): listed without detail — reference, state, mode, countries and dates only. */
@@ -95,9 +97,31 @@ const group = <T, K>(rows: readonly T[], key: (r: T) => K) => {
 };
 
 /** Every shipment and request the viewer may see, with their children (memoised per request). */
-export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<World> => {
-  const db = await getDb();
-  const [allShipments, allRequests, allAlloc, partnerRows, siteRows, countryRows, rateRows] = await Promise.all([
+export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<World> => buildWorld(await getDb(), viewer, today, undefined, true));
+
+/**
+ * The view of one shipment the viewer may see, read through `q` — a Server Function passes its transaction, so the rules
+ * decide on what the transaction already wrote (never memoised). Null when the viewer may not see it.
+ */
+export async function shipmentViewIn(q: DB | Tx, viewer: Viewer, today: string, ref: string): Promise<ShipmentView | null> {
+  const world = await buildWorld(q, viewer, today, ref, false);
+  return world.shipments.find((x) => x.s.ref === ref) ?? null;
+}
+
+/** The queries one after the other: a transaction holds one connection, which runs one query at a time. */
+async function inTurn<T extends readonly unknown[] | []>(qs: T): Promise<{ -readonly [P in keyof T]: Awaited<T[P]> }> {
+  const out: unknown[] = [];
+  for (const q of qs) out.push(await q);
+  return out as { -readonly [P in keyof T]: Awaited<T[P]> };
+}
+
+/**
+ * The world as `viewer` sees it, read through `db`; `onlyRef` limits the shipments computed to that one. `parallel`: the
+ * queries run at once on the pool (pages), else in turn (a transaction).
+ */
+async function buildWorld(db: DB | Tx, viewer: Viewer, today: string, onlyRef: string | undefined, parallel: boolean): Promise<World> {
+  const all = parallel ? <T extends readonly unknown[] | []>(qs: T) => Promise.all(qs) : inTurn;
+  const [allShipments, allRequests, allAlloc, partnerRows, siteRows, countryRows, rateRows] = await all([
     db.select().from(shipments),
     db.select().from(shipmentRequests),
     db.select().from(shipmentAllocations),
@@ -109,10 +133,10 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
   const seeAll = can(viewer.roles, 'see_all');
   const myRequests = new Set(allRequests.filter((r) => seeAll || r.requestedById === viewer.userId).map((r) => r.id));
   const allocBy = group(allAlloc, (a) => a.shipmentId);
-  const visible = allShipments.filter((s) => seeAll || (allocBy.get(s.id) ?? []).some((a) => myRequests.has(a.requestId)));
+  const visible = allShipments.filter((s) => (onlyRef === undefined || s.ref === onlyRef) && (seeAll || (allocBy.get(s.id) ?? []).some((a) => myRequests.has(a.requestId))));
   const ids = visible.map((s) => s.id);
   const pick = <T,>(p: Promise<T[]>) => (ids.length ? p : Promise.resolve([] as T[]));
-  const [loadRows, pkgRows, rfqRows, bookingRows, msRows, customsRows, compRows, docRows, incRows, costRows] = await Promise.all([
+  const [loadRows, pkgRows, rfqRows, bookingRows, msRows, customsRows, compRows, docRows, incRows, costRows] = await all([
     pick(db.select().from(loads).where(inArray(loads.shipmentId, ids))),
     pick(db.select().from(packages).where(inArray(packages.shipmentId, ids))),
     pick(db.select().from(rfqs).where(inArray(rfqs.shipmentId, ids))),
@@ -126,7 +150,7 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
   ]);
   const pkgIds = pkgRows.map((p) => p.id);
   const rfqIds = rfqRows.map((r) => r.id);
-  const [lineRows, quoteRows, invRows] = await Promise.all([
+  const [lineRows, quoteRows, invRows] = await all([
     pkgIds.length ? db.select().from(packageLines).where(inArray(packageLines.packageId, pkgIds)) : Promise.resolve([]),
     rfqIds.length ? db.select().from(quotes).where(inArray(quotes.rfqId, rfqIds)) : Promise.resolve([]),
     rfqIds.length ? db.select().from(rfqInvitations).where(inArray(rfqInvitations.rfqId, rfqIds)) : Promise.resolve([]),
@@ -195,7 +219,10 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
     });
     const list = checklist(expected, docs.map((x) => ({ kind: x.kind as DocumentKind, state: x.state as never })), s.state as ShipmentState);
     const comp = compBy.get(s.id) ?? [];
-    const complianceOk = complianceCleared(comp.map((c) => c.state as never));
+    const recorded: RecordedCheck[] = comp.map((c) => ({ check: c.check as never, state: c.state as never, on: recordedOn(c.at) }));
+    // D-9: an "ok" sanctions screening is valid six months; older, it counts as pending again.
+    const complianceOk = complianceClearedOn(recorded, today);
+    const screeningExpired = hasExpiredScreening(recorded, today);
     const inc = (incBy.get(s.id) ?? []).map((i) => ({ ...i, partnerName: i.partnerId ? partnerName.get(i.partnerId) ?? null : null }));
     const openIncidents = inc.filter((i) => i.state === 'open' || i.state === 'claimed').length;
     const costs = (costBy.get(s.id) ?? []).map((c) => ({ ...c, partnerName: c.partnerId ? partnerName.get(c.partnerId) ?? null : null }));
@@ -205,7 +232,7 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
       state: s.state as ShipmentState, previousState: (s.previousState as ShipmentState) ?? null,
       hasRoute: !!(s.fromSite || s.fromAddress) && !!(s.toSite || s.toAddress), hasMode: !!s.mode, hasIncoterm: !!s.incoterm,
       packages: pk.length, packagesMeasured: pk.every((p) => p.grossKg > 0 && p.lengthCm > 0), packingValidated: !!s.packingValidatedAt,
-      awardedQuote: !!awarded, booking: !!booking, international, complianceCleared: complianceOk,
+      awardedQuote: !!awarded, booking: !!booking, international, complianceCleared: complianceOk, screeningExpired,
       needsMrn: leavesEu && (customs?.procedure ?? 'export') !== 'domestic' && customs?.procedure !== 'intra_eu', hasMrn: !!customs?.mrn,
       missingBeforePickup: list.filter((l) => !l.done && (l.due === 'before_booking' || l.due === 'before_pickup')).length,
       pickedUpOn: s.pickedUpOn, departedOn: s.atd, arrivedOn: s.ata, deliveredOn: s.deliveredOn, podReference: !!s.podCodexRef,
@@ -218,7 +245,7 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
       totals, chargeable, values, valueEur, hs, dangerousGoods, dualUse, international, late, neededOn, checklist: list,
       missingDocs: list.filter((l) => !l.done).length, lateDocs: list.filter((l) => l.late).length, openIncidents, cost, awarded,
       carrierName: booking?.partnerName ?? awarded?.partnerName ?? null, next, nextBlockers: next ? blockers(next, facts) : [], facts,
-      incotermWarning: seaOnlyMismatch(s.incoterm, s.mode), complianceOk,
+      incotermWarning: seaOnlyMismatch(s.incoterm, s.mode), complianceOk, screeningExpired,
     };
   }).sort((a, b) => b.s.ref.localeCompare(a.s.ref));
 
@@ -234,7 +261,7 @@ export const loadWorld = cache(async (viewer: Viewer, today: string): Promise<Wo
     countries: countryRows.sort((a, b) => a.name.localeCompare(b.name)),
     rates,
   };
-});
+}
 
 /** The risk of a country (none when unknown). */
 export const riskOf = (w: World, code: string): CountryRisk => (w.countries.find((c) => c.code === code)?.risk as CountryRisk) ?? 'none';

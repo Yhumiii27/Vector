@@ -23,7 +23,10 @@ Liste de contrôle par expédition internationale, **soldée** avant réservatio
    `embargoed`) tenue par le rôle `Compliance` ; `embargoed` bloque, `restricted` exige une validation motivée.
 2. **Destinataire et utilisateur final** : vérifié contre les listes de sanctions (UE, ONU, OFAC si applicable) — la
    vérification se fait dans l'outil de criblage du groupe ou à la main ; Vector enregistre qui, quand, quelle liste,
-   résultat, référence de la preuve (Codex). Pas de liste importée au départ (`D-9`).
+   résultat, référence de la preuve (Codex). Pas de liste importée au départ (`D-9`). Un criblage « ok » vaut six mois
+   (D-9) : au-delà, il compte comme « à faire » (`effectiveCheckState` de `src/domain/compliance.ts`), la liste n'est plus
+   soldée, la réservation est refusée (« criblage de plus de six mois ») et la fiche et l'écran Douane l'affichent « criblage
+   expiré » jusqu'à un nouveau criblage.
 3. **Double usage** : une ligne avec un numéro de contrôle (règlement UE 2021/821, annexe I) exige une licence (n°,
    validité, autorité) ; sans licence, blocage.
 4. **Marchandises dangereuses** : une ligne avec n° ONU exige la déclaration (DGD ADR, déclaration IMDG, Shipper's
