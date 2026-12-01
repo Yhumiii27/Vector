@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/app/shell/page-header';
 import { SectionCard } from '@/components/app/SectionCard';
 import { EmptyState } from '@/components/app/EmptyState';
 import { Table, Td, Th } from '@norma/charte/ds/Table';
+import { API_TOOL_LABEL, type ApiTool } from '@/domain/api';
 import { INCOTERMS } from '@/domain/incoterms';
 import { modulusReference } from '@/domain/requests';
 import { can, canSeeValues } from '@/domain/rights';
@@ -30,7 +31,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const row = (r: (typeof w.requests)[number]) => (
     <tr key={r.id} style={sp.sel === r.ref ? { outline: '1px solid var(--color-accent)' } : undefined}>
       <Td><span className={s.ref}>{r.ref}</span> <UrgencyTag urgency={r.urgency} t={t} /><div className={s.muted}>{r.title}</div></Td>
-      <Td>{t(REQUEST_ORIGIN_LABEL[r.origin as RequestOrigin])}<div className={s.muted}>{r.projectCode ?? r.costCode}{r.orderRef ? ` · ${r.orderRef}` : ''}</div>{r.modulusDealRef && <div className={s.muted}>{t('Modulus offer')} {modulusReference(r.modulusDealRef, r.modulusOfferLetter)}</div>}{r.projectSource === 'chrono' && <div className={s.muted}>{t('Project chrono, no Keystone project')}</div>}</Td>
+      <Td>{t(REQUEST_ORIGIN_LABEL[r.origin as RequestOrigin])}<div className={s.muted}>{r.projectCode ?? r.costCode}{r.orderRef ? ` · ${r.orderRef}` : ''}</div>{r.modulusDealRef && <div className={s.muted}>{t('Modulus offer')} {modulusReference(r.modulusDealRef, r.modulusOfferLetter)}</div>}{r.projectSource === 'chrono' && <div className={s.muted}>{t('Project chrono, no Keystone project')}</div>}{r.sourceTool && <div className={s.muted}>{`${t('Created by')} ${API_TOOL_LABEL[r.sourceTool as ApiTool] ?? r.sourceTool}${r.customerName ? ` · ${r.customerName}` : ''}`}</div>}</Td>
       <Td>{w.sites.find((x) => x.code === r.fromSite)?.name ?? r.fromAddress} → {w.sites.find((x) => x.code === r.toSite)?.name ?? r.toAddress}<div className={s.muted}>{r.fromCountry} → {r.toCountry}</div></Td>
       <Td nowrap>{fmtDate(r.readyOn, lang)} → {fmtDate(r.neededOn, lang)}</Td>
       <Td>{r.estimatedKg ? `${fmtNum(r.estimatedKg, lang, 0)} kg` : '—'}{values && r.estimatedValueEur ? <div className={s.muted}>{fmtMoney(r.estimatedValueEur, 'EUR', lang)}</div> : null}{r.dangerousGoods === 'yes' && <div className={s.muted}>{t('Dangerous goods')}</div>}</Td>

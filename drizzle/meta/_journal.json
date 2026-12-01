@@ -22,6 +22,13 @@
       "when": 1796032511455,
       "tag": "0002_spare_parts_modulus",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796116289034,
+      "tag": "0003_api_shipment_requests",
+      "breakpoints": true
     }
   ]
 }

@@ -52,3 +52,13 @@ La coque suit ensuite celle de Norma 2.0 (`norma/charte/COQUE.md`, point VE-N01 
 Vérifications : `npx next typegen && npm run typecheck && npm run lint && npm test` (31 fichiers), `npm run norma:check`, `npm run build`
 et `npm run test:smoke` sur `next start --port 3912` ; la migration `0002` a aussi été appliquée à une base remplie avec le
 jeu de démonstration d'avant (reprise des codes de projet en `keystone`).
+
+## 6. Demande DV-1 de Modulus : création d'une demande par l'API (1er décembre 2026)
+
+| Sujet | Où | Contenu |
+| --- | --- | --- |
+| `POST /api/v1/shipment-requests` | `src/app/api/v1/shipment-requests/route.ts`, `src/domain/api.ts`, `src/server/api/shipment-requests.ts`, migration `0003_api_shipment_requests`, `docs/API.md` | Modulus crée, à la commande de pièces de rechange, une demande d'origine `spare_part` soumise (n° du chrono, affaire et offre, n° de commande du client, client, destination, articles ; jamais de prix) ; clé (`VECTOR_API_TOKENS`) et / ou signature HMAC (`VECTOR_API_SECRETS`) par outil ; rejeu par `Idempotency-Key` ou `sourceRef` → la même demande (200) ; refus `4xx` avec un code ; ligne `api_calls` et ligne du journal ; « Créée par Modulus » sur l'écran Demandes |
+| Choix par défaut | `docs/DECISIONS.md` § 5 | DV-1-a départ (`VECTOR_SPARE_PARTS_SITE`, sinon le premier magasin actif), DV-1-b date de besoin absente = J+30, DV-1-c demande créée soumise |
+
+Vérifications : `npx next typegen && npm run typecheck && npm run lint && npm test` (32 fichiers), `npm run norma:check`,
+`npm run build` et `npm run test:smoke` (création et rejeu par l'API avec une clé jetable de la CI).

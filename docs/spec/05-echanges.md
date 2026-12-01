@@ -39,7 +39,8 @@ accès déclarés comme liens du registre de Matrix). Aucune migration de Vector
 - **Vector → Vigie** : signalement d'un incident de sécurité ou de marchandise dangereuse par l'API de Vigie (à demander)
   ou une fonction `vigie.pub_signaler_incident_transport` (à demander) ; file `vigie_outbox` en attendant.
 - **Vector → Keystone** : réservation d'un numéro du chrono des projets pour une pièce de rechange (DK-3), quand l'API existera.
-- **Modulus → Vector** : création d'une demande de pièce de rechange à la commande (`POST /api/v1/shipment-requests`), DMO-1.
+- **Modulus → Vector** : création d'une demande de pièce de rechange à la commande (`POST /api/v1/shipment-requests`), DMO-1 ;
+  **construite** (demande DV-1 de Modulus, 1er déc. 2026 ; contrat `docs/API.md`).
 - **Keystone → Vector** : création d'une demande d'expédition depuis l'écran projet (`POST /api/v1/shipment-requests`,
   clé d'API, écriture signée, comme l'API d'Arche) ; Keystone garde la référence `SR-…`.
 - **Matrix → Vector** : `vector.pub_editer` (M-19) pour les corrections de la DSI sur les référentiels (partenaires,

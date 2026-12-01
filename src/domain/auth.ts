@@ -65,12 +65,16 @@ export const AUTH_PATHS = {
 
 export const HEALTH_PATHS = ['/api/health'] as const;
 
+/** Vector's API for the other tools (docs/API.md): no session, the route authenticates the calling tool by its key. */
+export const API_PREFIX = '/api/v1/';
+
 const STATIC_FILE_RE = /\.(?:ico|png|jpe?g|gif|svg|webp|avif|woff2?|ttf|otf|css|js|map|txt|webmanifest)$/i;
 
 /** Paths served without a session in Entra mode. */
 export function isPublicPath(pathname: string): boolean {
   if (pathname === AUTH_PATHS.page || pathname === '/access-denied' || pathname.startsWith('/api/auth/')) return true;
   if (HEALTH_PATHS.some((h) => pathname === h || pathname.startsWith(h + '/'))) return true;
+  if (pathname.startsWith(API_PREFIX)) return true;
   if (pathname.startsWith('/_next/')) return true;
   return /^\/[^/]+$/.test(pathname) && STATIC_FILE_RE.test(pathname);
 }

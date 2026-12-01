@@ -2,6 +2,7 @@
 // vocabularies of src/domain/vocab.ts, codes by their format, positive measures, consistency between columns.
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, doublePrecision, index, integer, jsonb, numeric, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { API_TOOLS } from '@/domain/api';
 import { PROJECT_SOURCES } from '@/domain/requests';
 import {
   CHECK_STATES, COMPLIANCE_CHECKS, COST_CATEGORIES, COUNTRY_RISKS, CUSTOMS_PROCEDURES, DG_PACKING_GROUPS, DOCUMENT_DUE, DOCUMENT_KINDS, DOCUMENT_STATES,
@@ -173,6 +174,12 @@ export const shipmentRequests = vector.table('shipment_requests', {
   /** A spare part's Modulus deal and offer (D-3): read-only references until Modulus publishes them. */
   modulusDealRef: text('modulus_deal_ref'),
   modulusOfferLetter: text('modulus_offer_letter'),
+  /** The tool that created the request through Vector's API (DV-1), and its own reference of it ("modulus:CV-2026-0007"). */
+  sourceTool: text('source_tool'),
+  sourceRef: text('source_ref'),
+  /** The customer named by the calling tool (Modulus's register): code and name, as sent. */
+  customerCode: text('customer_code'),
+  customerName: text('customer_name'),
 }, (t) => [
   check('requests_ref_check', matches(t.ref, F.requestRef)),
   check('requests_origin_check', inList(t.origin, REQUEST_ORIGINS)),
@@ -195,7 +202,34 @@ export const shipmentRequests = vector.table('shipment_requests', {
   check('requests_spare_part_project_check', sql`${t.origin} <> 'spare_part' or ${t.projectSource} is distinct from 'keystone'`),
   check('requests_modulus_check', sql`(${t.modulusDealRef} is null or (${t.origin} = 'spare_part' and ${t.modulusDealRef} ~ '${sql.raw(F.modulusDeal)}'))
     and (${t.modulusOfferLetter} is null or (${t.modulusDealRef} is not null and ${t.modulusOfferLetter} ~ '${sql.raw(F.modulusOffer)}'))`),
+  check('requests_source_check', sql`(${t.sourceTool} is null) = (${t.sourceRef} is null) and (${t.sourceTool} is null or (${inList(t.sourceTool, API_TOOLS)}
+    and ${t.sourceRef} ~ '^[a-z]+:[A-Z0-9][A-Z0-9-]{2,39}$' and starts_with(${t.sourceRef}, ${t.sourceTool} || ':')))`),
+  check('requests_customer_check', sql`(${t.customerCode} is null or ${t.customerCode} ~ '^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$')
+    and (${t.customerName} is null or btrim(${t.customerName}) <> '') and (${t.customerCode} is null or ${t.customerName} is not null)`),
+  unique('requests_source_unique').on(t.sourceTool, t.sourceRef),
   index('requests_state_idx').on(t.state),
+]);
+
+/**
+ * Calls of the other tools to Vector's API that created a shipment request (DV-1): one row per created request, with the
+ * caller, its idempotency key, its source reference and the body received (never a price: unknown fields are dropped before).
+ * A replay (same key or same source reference) answers the request already created. Never updated nor deleted.
+ */
+export const apiCalls = vector.table('api_calls', {
+  id: id(),
+  tool: text('tool').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  sourceRef: text('source_ref').notNull(),
+  requestId: uuid('request_id').notNull().references(() => shipmentRequests.id).unique(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check('api_calls_tool_check', inList(t.tool, API_TOOLS)),
+  check('api_calls_key_check', sql`${t.idempotencyKey} ~ '^[A-Za-z0-9:._-]{8,120}$'`),
+  check('api_calls_source_check', sql`${t.sourceRef} ~ '^[a-z]+:[A-Z0-9][A-Z0-9-]{2,39}$' and starts_with(${t.sourceRef}, ${t.tool} || ':')`),
+  check('api_calls_payload_check', sql`jsonb_typeof(${t.payload}) = 'object'`),
+  unique('api_calls_key_unique').on(t.tool, t.idempotencyKey),
+  unique('api_calls_source_unique').on(t.tool, t.sourceRef),
 ]);
 
 export const shipments = vector.table('shipments', {

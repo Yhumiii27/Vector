@@ -13,6 +13,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { parseClockSetting, type ClockSetting } from '@/domain/clock';
 import { BACKUP_DEFAULTS } from '@/domain/backup';
+import { apiClients, parseToolKeys, type ApiClient } from '@/domain/api';
 
 export const SEED_MODES = ['demo', 'production'] as const;
 /** What a NEW database is seeded with (VECTOR_SEED): the demonstration data set, or reference data only. */
@@ -58,6 +59,12 @@ export interface VectorConfig {
    * `Mail.Send` or SMTP) is to be chosen with the IT department and is not built yet.
    */
   mail: { transport: MailTransport; dir: string | null; from: string };
+  /**
+   * Vector's API for the other tools (DV-1, docs/API.md): the calling tools and their credentials (VECTOR_API_TOKENS,
+   * VECTOR_API_SECRETS; none = the API is closed), and the departure site of a spare-part request (VECTOR_SPARE_PARTS_SITE;
+   * null = the first active warehouse).
+   */
+  api: { clients: ApiClient[]; sparePartsSite: string | null };
   /** Secret values present in the environment: the logger masks them wherever they appear. */
   secrets: string[];
 }
@@ -84,6 +91,15 @@ const isUrlWith = (v: string, protocols: string[]) => {
 };
 
 const httpUrl = z.string().refine((v) => isUrlWith(v, ['http:', 'https:']), 'must be an http:// or https:// URL').transform(trimSlash);
+
+const toolKeys = z.string().transform((v, ctx) => {
+  const r = parseToolKeys(v);
+  if ('error' in r) {
+    ctx.addIssue({ code: 'custom', message: r.error });
+    return z.NEVER;
+  }
+  return r.keys;
+});
 
 /** One schema per variable (input: the trimmed string, undefined when unset or blank). */
 const VARS = {
@@ -140,6 +156,10 @@ const VARS = {
     .optional(),
   VECTOR_MAIL_DIR: z.string().optional(),
   VECTOR_MAIL_FROM: z.string().email('must be an e-mail address').optional(),
+  // Vector's API (DV-1): "tool=key" pairs, comma-separated (bearer keys; signature secrets).
+  VECTOR_API_TOKENS: toolKeys.optional(),
+  VECTOR_API_SECRETS: toolKeys.optional(),
+  VECTOR_SPARE_PARTS_SITE: z.string().regex(/^[a-z0-9_-]{2,32}$/, 'must be the code of a Vector site').optional(),
 } as const;
 
 export type ConfigVariable = keyof typeof VARS;
@@ -230,7 +250,9 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
     warnings.push({ variable: 'VECTOR_MAIL_TRANSPORT', message: 'is "file" in production: the messages (RFQs, notices) are written to a folder, not sent' });
   if (production && v.VECTOR_CLOCK?.kind === 'fixed')
     warnings.push({ variable: 'VECTOR_CLOCK', message: 'pins the business date in production: lateness, due dates and dated writes ignore the real date' });
-  const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL)].filter((s): s is string => !!s && s.length >= 4);
+  const clients = apiClients(v.VECTOR_API_TOKENS ?? {}, v.VECTOR_API_SECRETS ?? {});
+  const apiKeys = clients.flatMap((c) => [c.token, c.secret]);
+  const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL), ...apiKeys].filter((s): s is string => !!s && s.length >= 4);
 
   return {
     errors,
@@ -250,6 +272,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
         dir: v.VECTOR_MAIL_DIR ? path.resolve(opts.cwd, v.VECTOR_MAIL_DIR) : null,
         from: v.VECTOR_MAIL_FROM ?? DEFAULT_MAIL_FROM,
       },
+      api: { clients, sparePartsSite: v.VECTOR_SPARE_PARTS_SITE ?? null },
       seed: v.VECTOR_SEED ?? 'demo',
       seedExplicit: v.VECTOR_SEED != null,
       clock: v.VECTOR_CLOCK ?? null,

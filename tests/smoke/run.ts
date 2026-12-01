@@ -70,6 +70,29 @@ async function main(): Promise<void> {
   check(sparePage.body.includes('Chrono des projets, sans projet Keystone') && sparePage.body.includes('MCC-073'), 'a spare-part shipment names its chrono number, without a Keystone link');
   check((await get('/admin', 'requester')).body.includes('Lecture seule') || (await get('/admin', 'requester')).status === 200, 'administration is read-only for a requester');
 
+  // The API of the other tools (DV-1, docs/API.md): no session; a key of a tool configured on the server.
+  const api = (body: unknown, token: string | null) => fetch(`${BASE}/api/v1/shipment-requests`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body),
+  });
+  const apiBody = {
+    sourceRef: 'modulus:CV-2026-0901', origin: 'spare_part', title: 'AF-2026-0090 · A — Mine de la Savane (smoke)', modulusDeal: 'AF-2026-0090', modulusOffer: 'A',
+    orderRef: 'PO-SMOKE-1', chronoNumber: 'SMK-901', customer: { code: 'MSAV', name: 'Mine de la Savane (fictive)' },
+    to: { siteCode: 'mine-savane', name: 'Mine de la Savane', country: 'CI', city: null }, orderedOn: '2026-11-24', neededOn: '2026-12-20',
+    description: null, items: [{ line: 1, article: 'ART-1001', designation: 'Joint', quantity: 2, unit: 'pc' }],
+  };
+  const anonymous = await api(apiBody, null);
+  check(anonymous.status === 401 || anonymous.status === 503, 'the API refuses a call without a key');
+  const smokeKey = process.env.VECTOR_SMOKE_API_TOKEN;
+  if (smokeKey) {
+    const created = await api(apiBody, smokeKey);
+    const first = (await created.json().catch(() => ({}))) as { ref?: string };
+    check((created.status === 201 || created.status === 200) && /^SR-\d{4}-\d{4}$/.test(first.ref ?? ''), 'the API creates a spare-part request for Modulus');
+    const replay = await api(apiBody, smokeKey);
+    check(replay.status === 200 && ((await replay.json()) as { ref?: string }).ref === first.ref, 'the API answers a replay with the same request');
+    const listed = await get('/requests', 'manager');
+    check(listed.body.includes(first.ref ?? '—') && listed.body.includes('Créée par Modulus'), 'the request created through the API shows its origin, Modulus');
+  }
+
   check((await get('/shipments/SH-2099-0001', 'manager')).status === 404, 'an unknown shipment is not found');
   check((await get('/nowhere', 'manager')).status === 404, 'an unknown path is not found');
   check((await get('/sign-in')).status === 307, 'the sign-in page leads home in demo mode');

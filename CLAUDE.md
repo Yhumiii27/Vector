@@ -32,6 +32,12 @@ award, booking and cut-offs, export customs and compliance (dual use, sanctions)
   DK-3 to Keystone, which keeps the chrono); every other question « défaut » (D-2, D-9, T-4, U-3 built then); DA-1 to DA-8: the
   beta holds fictitious data only, for the invented company « Orvane Industries » (`DEMO_COMPANY` in `src/server/db/seed/demo.ts`,
   projects with Keystone's demo codes).
+- **API for the other tools (request DV-1 of Modulus, done 1 Dec 2026; `docs/API.md`)**: `POST /api/v1/shipment-requests`
+  (`src/app/api/v1/shipment-requests/route.ts`, rules `src/domain/api.ts`, write `src/server/api/shipment-requests.ts`): a
+  tool of `API_TOOLS` (modulus) authenticated by `VECTOR_API_TOKENS` (Bearer) and / or `VECTOR_API_SECRETS` (HMAC signature
+  `X-<Tool>-Timestamp` + `X-<Tool>-Signature`) creates a submitted spare-part request (chrono number, Modulus deal, never a
+  price), replayed by `Idempotency-Key` / `sourceRef` (table `api_calls`, `shipment_requests.source_tool` / `source_ref`);
+  `/api/v1/` needs no session (`API_PREFIX`). Defaults DV-1-a to DV-1-c in `docs/DECISIONS.md` § 5.
 - Repository `Yhumiii27/vector` (created by the owner, 24 Nov 2026); delivery 1 is on the branch `claude/quirky-brown-c7af5m`.
 - Norma 2.1.0 registers `vector` (request DN-1 done, 24 Nov 2026): `npm run norma:check` passes and runs in CI.
 - **Common shell of Norma 2.0** (`norma/charte/COQUE.md`, binding; item VE-N01): `AppShell` + `MobileTopBar` (menu button up
