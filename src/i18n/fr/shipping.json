@@ -892,5 +892,6 @@
  "Other shipments": "Autres expéditions",
  "Without detail: only the shipments of your requests open": "Sans détail : seules les expéditions de vos demandes s’ouvrent",
  "Spare-part offers and orders: deal, offer, chrono project number (D-3)": "Offres et commandes de pièces de rechange : affaire, offre, numéro de projet du chrono (D-3)",
- "Reserve a project number for a spare part, without a Keystone project (D-3)": "Réserver un numéro de projet pour une pièce de rechange, sans projet Keystone (D-3)"
+ "Reserve a project number for a spare part, without a Keystone project (D-3)": "Réserver un numéro de projet pour une pièce de rechange, sans projet Keystone (D-3)",
+ "Created by": "Créée par"
 }

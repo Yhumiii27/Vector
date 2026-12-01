@@ -93,6 +93,9 @@ jobs:
           DATABASE_URL: postgres://vector_app:vector-dev@127.0.0.1:5432/vector_dev
           VECTOR_CLOCK: '2026-11-24'
           VECTOR_SMOKE_URL: http://127.0.0.1:3910
+          # A throwaway key of the CI only (never a real one): the smoke test creates a request through the API (DV-1).
+          VECTOR_API_TOKENS: modulus=ci-smoke-key-not-a-secret
+          VECTOR_SMOKE_API_TOKEN: ci-smoke-key-not-a-secret
 
       - name: Server log
         if: failure()

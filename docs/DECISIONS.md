@@ -115,3 +115,14 @@ Réponses du 30 novembre 2026 (page « Suivi Atrium », collection `answers`), a
 | C-4 | Délais de réclamation : CMR 7 jours (avarie non apparente), Montréal 14 / 21 jours, La Haye-Visby 3 jours | conventions internationales usuelles ; à valider par le juriste |
 | C-5 | Les statuts publiés à Keystone et Arche suivent le vocabulaire R-158 (`draft` … `closed`) | contrat `pub_expeditions` repris sans changement |
 | C-6 | Données de démonstration entièrement fictives (entreprise « Orvane Industries », sites de clients et mines inventés, codes de projet du jeu de Keystone, transporteurs « Transports Alpha »…) | aucune personne ni société réelle ; confirmé par la réponse aux DA-1 à DA-8 (30 nov. 2026) |
+
+## 5. Choix faits sans demander (demande DV-1 de Modulus, 1er décembre 2026)
+
+Réponses par défaut, appliquées tant que le propriétaire n'en donne pas d'autre (`docs/API.md`).
+
+| Id | Question | Choix par défaut | Autres possibilités |
+| --- | --- | --- | --- |
+| DV-1-a | D'où part une pièce de rechange commandée dans Modulus ? | du site `VECTOR_SPARE_PARTS_SITE` (le magasin de pièces), sinon du premier magasin actif ; l'équipe expédition le change au tri | Modulus envoie le site de départ |
+| DV-1-b | Date de besoin absente de la commande | date de mise à disposition + 30 jours | refuser la demande ; demander la date à l'équipe |
+| DV-1-c | État de la demande créée | **soumise** : elle arrive dans « À trier » | brouillon, soumis par l'équipe expédition |
+

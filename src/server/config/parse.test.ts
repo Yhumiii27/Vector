@@ -88,6 +88,19 @@ describe('parseConfig', () => {
     expect(vars(parse({ NODE_ENV: 'production', VECTOR_AUTH: 'demo', VECTOR_MAIL_TRANSPORT: 'file', VECTOR_MAIL_DIR: 'm' }).warnings)).toContain('VECTOR_MAIL_TRANSPORT');
   });
 
+  it('API of Vector (DV-1): closed by default; keys per tool, masked, never quoted in a message', () => {
+    expect(parse({}).config.api).toEqual({ clients: [], sparePartsSite: null });
+    const key = 'modulus-key-0123456789';
+    const r = parse({ VECTOR_API_TOKENS: `modulus=${key}`, VECTOR_API_SECRETS: 'modulus=secret-0123456789abcdef', VECTOR_SPARE_PARTS_SITE: 'magasin-pieces' });
+    expect(r.errors).toEqual([]);
+    expect(r.config.api).toEqual({ clients: [{ tool: 'modulus', token: key, secret: 'secret-0123456789abcdef' }], sparePartsSite: 'magasin-pieces' });
+    expect(r.config.secrets).toEqual(expect.arrayContaining([key, 'secret-0123456789abcdef']));
+    const bad = parse({ VECTOR_API_TOKENS: 'modulus=short', VECTOR_SPARE_PARTS_SITE: 'Magasin Pièces' });
+    expect(vars(bad.errors)).toEqual(['VECTOR_API_TOKENS', 'VECTOR_SPARE_PARTS_SITE']);
+    expect(formatIssues(bad.errors).join(' ')).not.toContain('short');
+    expect(bad.config.api.clients).toEqual([]);
+  });
+
   it('redactUrl hides the password; every variable is known', () => {
     expect(redactUrl(DB)).toBe('postgres://vector_app:***@db:5432/atrium');
     expect(redactUrl('nope')).toBe('[invalid URL]');
