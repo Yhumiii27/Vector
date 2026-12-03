@@ -69,8 +69,43 @@ FROM vector.cost_lines c JOIN vector.shipments s ON s.id = c.shipment_id
 LEFT JOIN LATERAL (SELECT r.project_code, r.cost_code, r.project_source FROM vector.shipment_allocations a JOIN vector.shipment_requests r ON r.id = a.request_id
                    WHERE a.shipment_id = s.id ORDER BY r.ref LIMIT 1) r ON true`;
 
+/**
+ * vector.pub_taches — contract norma/contrats/taches-v1.md § 2 (Norma 2.4), columns in its order: Vector's open tasks and
+ * approvals and those closed in the last 30 days, one row per recipient, from the projection `published_tasks` (rewritten by
+ * src/server/tasks/projection.ts, rules src/domain/tasks.ts). Only the recipients known to Clavis are published (`personne_id`
+ * = their Clavis id). Phase 1: no decision from another tool (`decision_a_distance` false); nothing sensitive (no health or
+ * personal data; titles carry references and typed titles only, never a value, a price, a cost or an amount claimed).
+ * Vector has no site of Matrix nor subsidiary on a shipment: `site` and `filiale` are null.
+ */
+export const PUB_TACHES = `SELECT 'vector'::text              AS outil,
+       t.task_id                  AS tache_id,
+       t.nature                   AS nature,
+       t.type                     AS type,
+       t.type_label               AS type_libelle,
+       t.type_label_en            AS type_libelle_en,
+       t.object_ref               AS objet_ref,
+       t.title                    AS titre,
+       t.person_id                AS personne_id,
+       NULL::uuid                 AS pour_le_compte_de,
+       t.state                    AS etat,
+       t.result                   AS resultat,
+       t.due_on                   AS echeance,
+       t.priority                 AS priorite,
+       t.actions                  AS actions,
+       false                      AS decision_a_distance,
+       false                      AS sensible,
+       t.project_code             AS projet,
+       NULL::text                 AS site,
+       NULL::text                 AS filiale,
+       t.link                     AS lien,
+       t.version                  AS version,
+       t.created_at               AS cree_le,
+       t.updated_at               AS maj_le
+FROM vector.published_tasks t
+WHERE t.person_id IS NOT NULL`;
+
 export const PUBLICATIONS = {
-  pub_expeditions: PUB_EXPEDITIONS, pub_colis: PUB_COLIS, pub_demandes: PUB_DEMANDES, pub_couts_expeditions: PUB_COUTS_EXPEDITIONS,
+  pub_expeditions: PUB_EXPEDITIONS, pub_colis: PUB_COLIS, pub_demandes: PUB_DEMANDES, pub_couts_expeditions: PUB_COUTS_EXPEDITIONS, pub_taches: PUB_TACHES,
 } as const;
 
 /** Columns of the R-158 v1 contract, in order (vector.pub_expeditions starts with them). */

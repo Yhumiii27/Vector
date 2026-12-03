@@ -1,5 +1,5 @@
 import 'server-only';
-// Vector's scheduled jobs: the schema backup (when VECTOR_BACKUP_DIR is set), the outboxes and the simulated tracking, and the daily schema declaration to Matrix (when
+// Vector's scheduled jobs: the schema backup (when VECTOR_BACKUP_DIR is set), the outboxes and the simulated tracking, the published tasks, and the daily schema declaration to Matrix (when
 // MATRIX_URL or MATRIX_DECLARATIONS_DIR is set). Business jobs (reminders, late reviews, snapshots) come with their deliveries.
 import path from 'node:path';
 import { backupSchema } from '@/server/backup';
@@ -42,6 +42,18 @@ export function vectorJobs(h: PostgresHandle): Job[] {
         const { simulateTracking } = await import('@/server/integrations/tracking');
         const n = await simulateTracking(h.db, await businessToday());
         return `${n} tracking event${n === 1 ? '' : 's'}`;
+      },
+    },
+    {
+      // The published tasks (vector.pub_taches, contract taches-v1): due dates, tracking, roles changed in Clavis. Every write
+      // also rewrites them in its own transaction.
+      name: 'tasks-projection',
+      everyMin: 15,
+      enabled: !!cfg.database,
+      async run() {
+        const { rebuildPublishedTasks } = await import('@/server/tasks/projection');
+        const n = await h.db.transaction((tx) => rebuildPublishedTasks(tx));
+        return n == null ? 'clavis.pub_acces not read: projection left as it was' : `${n} open task row${n === 1 ? '' : 's'}`;
       },
     },
     {

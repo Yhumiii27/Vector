@@ -56,7 +56,14 @@ describe('parseConfig', () => {
     const r = parse({ NODE_ENV: 'production', VECTOR_CLOCK: '2026-10-22' });
     expect(r.errors).toEqual([]);
     expect(r.config.log.format).toBe('json');
-    expect(vars(r.warnings)).toEqual(['NEXT_PUBLIC_KEYSTONE_URL', 'NEXT_PUBLIC_CODEX_URL', 'NEXT_PUBLIC_VIGIE_URL', 'VECTOR_AUTH', 'VECTOR_CLOCK']);
+    expect(vars(r.warnings)).toEqual(['NEXT_PUBLIC_KEYSTONE_URL', 'NEXT_PUBLIC_CODEX_URL', 'NEXT_PUBLIC_VIGIE_URL', 'VECTOR_AUTH', 'VECTOR_CLOCK', 'VECTOR_PUBLIC_URL']);
+  });
+
+  it('the public address of the published tasks: VECTOR_PUBLIC_URL, else the origin of the sign-in redirect, else localhost', () => {
+    expect(parse({}).config.publicUrl).toBe('http://localhost:3900');
+    expect(parse({ VECTOR_PUBLIC_URL: 'https://vector.example/' }).config.publicUrl).toBe('https://vector.example');
+    expect(parse({ ENTRA_REDIRECT_URI: 'https://vector.example/api/auth/callback' }).config.publicUrl).toBe('https://vector.example');
+    expect(vars(parse({ VECTOR_PUBLIC_URL: 'ftp://x' }).errors)).toEqual(['VECTOR_PUBLIC_URL']);
   });
 
   it('production with the production data set refuses the demo mode', () => {
