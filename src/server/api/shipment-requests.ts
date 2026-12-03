@@ -10,6 +10,7 @@ import { API_TOOL_LABEL, planApiRequest, type ApiRefusal, type ApiTool, type Shi
 import { modulusReference } from '@/domain/requests';
 import { getConfig } from '@/server/config';
 import { getDb } from '@/server/db/client';
+import { rebuildPublishedTasks } from '@/server/tasks/projection';
 import { writeAudit } from '@/server/db/helpers';
 import { apiCalls, shipmentRequests, sites, users } from '@/server/db/schema';
 import type { Tx } from '@/server/db/types';
@@ -101,6 +102,8 @@ export async function createShipmentRequestFromApi(tool: ApiTool, body: Shipment
         change: `request created and submitted through the API by ${API_TOOL_LABEL[tool]} (${body.sourceRef}) · Modulus ${modulus} · project ${p.imputation.projectCode}`,
         occurredAt: now,
       });
+      // The submitted request waits for triage: published at once (vector.pub_taches).
+      await rebuildPublishedTasks(t);
       return { kind: 'created', ref };
     });
   } catch (e) {

@@ -13,6 +13,7 @@ import { counters, shipmentAllocations, shipmentRequests, shipments } from '@/se
 import type { Tx } from '@/server/db/types';
 import { businessToday } from '@/server/clock';
 import { getViewer, type Viewer } from '@/server/session';
+import { rebuildPublishedTasks } from '@/server/tasks/projection';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -78,7 +79,13 @@ export const audit = (tx: Tx, v: Viewer, e: Omit<AuditInput, 'actorName' | 'acto
 export async function tx<T>(body: (tx: Tx, today: string) => Promise<T>): Promise<T> {
   const db = await getDb();
   const today = await businessToday();
-  return db.transaction((t) => body(t, today));
+  // The published tasks (vector.pub_taches) are rewritten in the same transaction: a write that opens, closes or reassigns a
+  // task is seen by the suite at once (contract taches-v1 § 1).
+  return db.transaction(async (t) => {
+    const out = await body(t, today);
+    await rebuildPublishedTasks(t);
+    return out;
+  });
 }
 
 // ── Form parsing ─────────────────────────────────────────────────────────────────────────────────────────────────────

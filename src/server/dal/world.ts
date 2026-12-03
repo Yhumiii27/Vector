@@ -272,3 +272,9 @@ export async function shipmentByRef(viewer: Viewer, today: string, ref: string):
   const view = world.shipments.find((v) => v.s.ref === ref);
   return view ? { world, view } : null;
 }
+
+/** Every shipment and request, read through `q` in turn (a transaction or the pool) — the system read of the task projection. */
+export async function wholeWorldIn(q: DB | Tx, today: string): Promise<World> {
+  const system: Viewer = { userId: '00000000-0000-0000-0000-000000000000', name: 'Vector', email: 'system@vector.invalid', initials: 'V', role: 'reader', roles: ['reader'], demo: false };
+  return buildWorld(q, system, today, undefined, false);
+}

@@ -29,6 +29,13 @@
       "when": 1796116289034,
       "tag": "0003_api_shipment_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796291893516,
+      "tag": "0004_published_tasks",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,7 @@ export type LogFormat = (typeof LOG_FORMATS)[number];
 export type RuntimeEnv = 'development' | 'production' | 'test';
 
 export const DEFAULT_POOL_MAX = 10;
+export const DEFAULT_PUBLIC_URL = 'http://localhost:3900';
 
 export const MAIL_TRANSPORTS = ['none', 'file'] as const;
 export type MailTransport = (typeof MAIL_TRANSPORTS)[number];
@@ -71,6 +72,11 @@ export interface VectorConfig {
    * `views` = the view on the shared server (unreadable = the request is refused, "source unavailable").
    */
   keystone: { chrono: KeystoneChronoMode };
+  /**
+   * Vector's public address (VECTOR_PUBLIC_URL; else the origin of ENTRA_REDIRECT_URI; else http://localhost:3900): the deep
+   * links of the tasks published in vector.pub_taches (contract taches-v1).
+   */
+  publicUrl: string;
   /** Secret values present in the environment: the logger masks them wherever they appear. */
   secrets: string[];
 }
@@ -148,6 +154,8 @@ const VARS = {
   // on: the roles Vector.* granted by Clavis are read in clavis.pub_acces at sign-in and on every request (Norma § 6).
   VECTOR_ACCESS_FROM_CLAVIS: z.enum(['on', 'off'], { message: 'must be "on" or "off"' }).optional(),
   NEXT_PUBLIC_MATRIX_URL: httpUrl.optional(),
+  // Public address of Vector: the deep links of the published tasks (vector.pub_taches).
+  VECTOR_PUBLIC_URL: httpUrl.optional(),
   VECTOR_SESSION_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
   VECTOR_SESSION_HOURS: z.coerce.number().int().min(1, 'must be at least 1').max(168, 'must be at most 168').optional(),
   // Schema declaration to Matrix, the data catalogue (read by src/server/integrations/matrix after migrations and at start-up).
@@ -266,6 +274,8 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
     warnings.push({ variable: 'VECTOR_MAIL_TRANSPORT', message: 'is "file" in production: the messages (RFQs, notices) are written to a folder, not sent' });
   if (production && v.VECTOR_CLOCK?.kind === 'fixed')
     warnings.push({ variable: 'VECTOR_CLOCK', message: 'pins the business date in production: lateness, due dates and dated writes ignore the real date' });
+  if (production && !v.VECTOR_PUBLIC_URL && !v.ENTRA_REDIRECT_URI)
+    warnings.push({ variable: 'VECTOR_PUBLIC_URL', message: `is not set: the links of the published tasks point to ${DEFAULT_PUBLIC_URL}` });
   if (production && v.VECTOR_KEYSTONE_CHRONO === 'simulation')
     warnings.push({ variable: 'VECTOR_KEYSTONE_CHRONO', message: 'is "simulation" in production: chrono numbers are checked against the demo data set, not Keystone' });
   const clients = apiClients(v.VECTOR_API_TOKENS ?? {}, v.VECTOR_API_SECRETS ?? {});
@@ -292,6 +302,7 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
       },
       api: { clients, sparePartsSite: v.VECTOR_SPARE_PARTS_SITE ?? null },
       keystone: { chrono: v.VECTOR_KEYSTONE_CHRONO ?? 'off' },
+      publicUrl: v.VECTOR_PUBLIC_URL ?? (v.ENTRA_REDIRECT_URI ? new URL(v.ENTRA_REDIRECT_URI).origin : DEFAULT_PUBLIC_URL),
       seed: v.VECTOR_SEED ?? 'demo',
       seedExplicit: v.VECTOR_SEED != null,
       clock: v.VECTOR_CLOCK ?? null,

@@ -38,6 +38,10 @@ award, booking and cut-offs, export customs and compliance (dual use, sanctions)
   `X-<Tool>-Timestamp` + `X-<Tool>-Signature`) creates a submitted spare-part request (chrono number, Modulus deal, never a
   price), replayed by `Idempotency-Key` / `sourceRef` (table `api_calls`, `shipment_requests.source_tool` / `source_ref`);
   `/api/v1/` needs no session (`API_PREFIX`). Defaults DV-1-a to DV-1-c in `docs/DECISIONS.md` § 5.
+- **Tasks published to the suite (Norma 2.4, contract `norma/contrats/taches-v1.md`, 3 Dec 2026; `docs/DELIVERY-1.md` § 7)**: rules
+  `src/domain/tasks.ts` (six types from Vector's own queues), projection `published_tasks` rewritten by `src/server/tasks/projection.ts`
+  in every write transaction (`tx` of `write.ts`, the API) and by the job `tasks-projection` (15 min), reference query `pub_taches`
+  (draft DM-4 to Matrix); deep links on `VECTOR_PUBLIC_URL`.
 - Repository `Yhumiii27/vector` (created by the owner, 24 Nov 2026); delivery 1 is on the branch `claude/quirky-brown-c7af5m`.
 - Norma 2.1.0 registers `vector` (request DN-1 done, 24 Nov 2026): `npm run norma:check` passes and runs in CI.
 - **Common shell of Norma 2.0** (`norma/charte/COQUE.md`, binding; item VE-N01): `AppShell` + `MobileTopBar` (menu button up

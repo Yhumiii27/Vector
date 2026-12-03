@@ -62,3 +62,15 @@ jeu de démonstration d'avant (reprise des codes de projet en `keystone`).
 
 Vérifications : `npx next typegen && npm run typecheck && npm run lint && npm test` (32 fichiers), `npm run norma:check`,
 `npm run build` et `npm run test:smoke` (création et rejeu par l'API avec une clé jetable de la CI).
+
+## 7. Tâches et approbations publiées à la suite (`vector.pub_taches`, 3 décembre 2026)
+
+Contrat commun `norma/contrats/taches-v1.md` (Norma 2.4, décision du propriétaire du 27 nov. 2026, TA-1 à TA-16), phase 1 :
+lecture et lien profond, aucune décision depuis un autre outil (`decision_a_distance` faux).
+
+| Sujet | Où | Contenu |
+| --- | --- | --- |
+| Règles | `src/domain/tasks.ts` (+ test) | six types tirés des files que Vector a déjà, sans règle nouvelle : `request_triage` (approbation : demande soumise, droit `triage`), `rfq_award` (approbation : appel d'offres envoyé avec des offres reçues et aucune attribuée, droit `quote`), `compliance_clearance` (expédition internationale non réservée dont la liste de conformité n'est pas levée, droit `comply`), `documents_late` (documents dus à une étape atteinte, droit `track`), `incident_follow_up` (incident ouvert, ou réclamation envoyée = « en attente », droit `track`), `cost_reconciliation` (lignes facturées non rapprochées, droit `reconcile`). Destinataires : les personnes qui ont le droit ; pour une tâche d'expédition, son coordinateur seul quand il l'a. Titres neutres : références et titre saisi, jamais une valeur, un prix, un coût ni un montant réclamé |
+| Projection | table `published_tasks` (migration `0004_published_tasks`, contraintes de format), `src/server/tasks/projection.ts` | réécrite dans la transaction de chaque écriture (`tx` de `src/server/shipping/write.ts`, création par l'API) et par la tâche planifiée `tasks-projection` toutes les 15 minutes ; une tâche fermée reste 30 jours (`faite` avec `approuvee` / `refusee` pour une approbation, ou `annulee`), puis part ; destinataires : personas en démonstration, sinon les accès ouverts de `clavis.pub_acces` (lu dans un point de reprise : illisible = projection laissée telle quelle) |
+| Publication | `PUB_TACHES` de `src/server/publications/definitions.ts` (+ test de contrat `rowProblems` de la charte) | seules les lignes d'une personne connue de Clavis (`personne_id`) ; `site` et `filiale` nuls ; liens profonds absolus sur `VECTOR_PUBLIC_URL` (sinon l'origine de `ENTRA_REDIRECT_URI`, sinon `http://localhost:3900`) |
+| Reste | `docs/DEMANDES.md` DM-4 (brouillon) | Matrix applique la vue, l'ajoute à `matrix.pub_taches` et pose le lien `vector.pub_taches` → `matrix_app` ; l'écran « Mes tâches » de Vector (tronc commun de la charte) vient ensuite |
