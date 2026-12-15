@@ -74,3 +74,16 @@ lecture et lien profond, aucune décision depuis un autre outil (`decision_a_dis
 | Projection | table `published_tasks` (migration `0004_published_tasks`, contraintes de format), `src/server/tasks/projection.ts` | réécrite dans la transaction de chaque écriture (`tx` de `src/server/shipping/write.ts`, création par l'API) et par la tâche planifiée `tasks-projection` toutes les 15 minutes ; une tâche fermée reste 30 jours (`faite` avec `approuvee` / `refusee` pour une approbation, ou `annulee`), puis part ; destinataires : personas en démonstration, sinon les accès ouverts de `clavis.pub_acces` (lu dans un point de reprise : illisible = projection laissée telle quelle) |
 | Publication | `PUB_TACHES` de `src/server/publications/definitions.ts` (+ test de contrat `rowProblems` de la charte) | seules les lignes d'une personne connue de Clavis (`personne_id`) ; `site` et `filiale` nuls ; liens profonds absolus sur `VECTOR_PUBLIC_URL` (sinon l'origine de `ENTRA_REDIRECT_URI`, sinon `http://localhost:3900`) |
 | Reste | `docs/DEMANDES.md` DM-4 (brouillon) | Matrix applique la vue, l'ajoute à `matrix.pub_taches` et pose le lien `vector.pub_taches` → `matrix_app` ; l'écran « Mes tâches » de Vector (tronc commun de la charte) vient ensuite |
+
+## 8. Tronc commun des menus, Mes tâches et Mes approbations (Norma 2.4, 15 décembre 2026)
+
+Décision du propriétaire du 27 novembre 2026 (TA-11, TA-15, TA-16 ; `norma/charte/COQUE.md` § 2 bis).
+
+| Élément | Où | Ce qui est fait |
+| --- | --- | --- |
+| Bloc commun | `src/components/app/shell/sidebar.tsx`, `nav-model.ts` | `BaseNav` juste sous la recherche ⌘K : Accueil, Mes tâches, Mes approbations, Mes expéditions (`/my/shipments`), Demandes d'expédition (`/requests`, sortie de la section « Expédition », pastille des demandes à trier) ; pastilles `baseCounts` |
+| Connecteur | `src/server/integrations/matrix/tasks.ts` | `matrix.pub_taches` filtrée sur la personne Clavis (`personne_id`, `pour_le_compte_de`), `matrix.pub_taches_sources` pour le bandeau ; `VECTOR_SUITE_TASKS` off \| simulation \| views (défaut : simulation en démonstration, off sinon ; simulation refusée avec `VECTOR_SEED=production`) ; vue illisible = bandeau « Matrix : source indisponible », jamais une erreur |
+| Tâches de Vector | `src/server/dal/tasks.ts` | lues dans la projection `published_tasks` (clé `user:` en démonstration, `person:` avec Clavis), montrées même si Matrix est illisible (« Cet outil »), sans doublon avec les lignes de Matrix ; la projection est construite dès l'amorçage de la démonstration |
+| Pages | `/my/tasks` (liste, kanban, calendrier ; « Toute la suite » / « Cet outil »), `/my/approvals`, `/my/shipments` | composants de la charte ; phase 1 : toute décision se prend dans l'outil propriétaire (lien profond) |
+| Accueil | `/` | accueil métier inchangé, plus l'encart « À traiter » (trois premières tâches) vers Mes tâches |
+| Traductions | `src/i18n/fr/index.ts` | français de `TACHES_FR` repris ; contexte `#plural` / `#masc` pour « Open » et « All » (conflit avec la charte) |

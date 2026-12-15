@@ -29,7 +29,7 @@ export default async function IncidentsPage() {
     <>
       <PageHeader screen="incidents" crumbs={['Shipping']} />
       <KpiGrid>
-        <KpiTile label={t('Open')} value={rows.filter((r) => r.i.state === 'open').length} tone="alert" />
+        <KpiTile label={t('Open#plural')} value={rows.filter((r) => r.i.state === 'open').length} tone="alert" />
         <KpiTile label={t('Claims in progress')} value={rows.filter((r) => r.i.state === 'claimed').length} />
         <KpiTile label={t('Recovered')} value={fmtMoney(recovered, 'EUR', lang)} sub={t('settled claims')} />
       </KpiGrid>

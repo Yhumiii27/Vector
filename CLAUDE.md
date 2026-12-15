@@ -32,6 +32,11 @@ award, booking and cut-offs, export customs and compliance (dual use, sanctions)
   DK-3 to Keystone, which keeps the chrono); every other question « défaut » (D-2, D-9, T-4, U-3 built then); DA-1 to DA-8: the
   beta holds fictitious data only, for the invented company « Orvane Industries » (`DEMO_COMPANY` in `src/server/db/seed/demo.ts`,
   projects with Keystone's demo codes).
+- **Common menu block, My tasks, My approvals (Norma 2.4, 15 Dec 2026; `docs/DELIVERY-1.md` § 8)**: `BaseNav` under the ⌘K search
+  (Home, My tasks, My approvals, My shipments `/my/shipments`, Shipment requests `/requests`); suite rows read in
+  `matrix.pub_taches` by `src/server/integrations/matrix/tasks.ts` (`VECTOR_SUITE_TASKS` off | simulation | views), merged with
+  Vector's own projection rows in `src/server/dal/tasks.ts` (`allTasksOf`, no duplicate; « This tool » works when Matrix cannot
+  be read); a word Vector translates otherwise than `TACHES_FR` takes a context (`t('Open#plural')`).
 - **API for the other tools (request DV-1 of Modulus, done 1 Dec 2026; `docs/API.md`)**: `POST /api/v1/shipment-requests`
   (`src/app/api/v1/shipment-requests/route.ts`, rules `src/domain/api.ts`, write `src/server/api/shipment-requests.ts`): a
   tool of `API_TOOLS` (modulus) authenticated by `VECTOR_API_TOKENS` (Bearer) and / or `VECTOR_API_SECRETS` (HMAC signature

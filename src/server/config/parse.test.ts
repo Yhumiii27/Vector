@@ -116,6 +116,16 @@ describe('parseConfig', () => {
     expect(vars(parse({ NODE_ENV: 'production', VECTOR_AUTH: 'demo', VECTOR_KEYSTONE_CHRONO: 'simulation' }).warnings)).toContain('VECTOR_KEYSTONE_CHRONO');
   });
 
+  it('VECTOR_SUITE_TASKS: simulation on a demo database, off otherwise; simulation refused with the production seed', () => {
+    expect(parse({}).config.suiteTasks).toBe('simulation');
+    expect(parse({ VECTOR_SEED: 'production', VECTOR_AUTH: 'entra' }).config.suiteTasks).toBe('off');
+    expect(parse({ VECTOR_SUITE_TASKS: 'Views' }).config.suiteTasks).toBe('views');
+    expect(vars(parse({ VECTOR_SUITE_TASKS: 'live' }).errors)).toEqual(['VECTOR_SUITE_TASKS']);
+    const refused = parse({ VECTOR_SEED: 'production', VECTOR_SUITE_TASKS: 'simulation' });
+    expect(vars(refused.errors)).toContain('VECTOR_SUITE_TASKS');
+    expect(refused.config.suiteTasks).toBe('off');
+  });
+
   it('redactUrl hides the password; every variable is known', () => {
     expect(redactUrl(DB)).toBe('postgres://vector_app:***@db:5432/atrium');
     expect(redactUrl('nope')).toBe('[invalid URL]');

@@ -1,11 +1,15 @@
 // Home (docs/spec/06 § 2): the shipping manager's day — shipments in progress, forecast delays, cut-offs and departures of
-// the coming days, documents late, requests waiting for triage, open incidents, and the month's freight costs.
+// the coming days, documents late, requests waiting for triage, open incidents, and the month's freight costs; first the box
+// « To handle » (Norma 2.4, COQUE.md § 2 bis.2): the person's first three open tasks and approvals of the suite, towards My tasks.
 import Link from 'next/link';
 import { PageHeader } from '@/components/app/shell/page-header';
 import { KpiGrid, KpiTile } from '@/components/app/Kpi';
 import { SectionCard } from '@/components/app/SectionCard';
 import { EmptyState } from '@/components/app/EmptyState';
 import { Table, Td, Th } from '@norma/charte/ds/Table';
+import { TOOL_NAMES } from '@norma/charte/ds/base-nav';
+import { isLate, isOpen } from '@norma/charte/ds/task-rules';
+import type { ToolCode } from '@norma/charte/ds/ToolLogo';
 import { ActionLink } from '@/components/app/ActionForm';
 import { cutoffSoon } from '@/domain/eta';
 import { kpis } from '@/domain/kpi';
@@ -19,13 +23,15 @@ import s from '@/features/shipping/pages.module.css';
 import { fmtDate, fmtMoney, fmtPct } from '@/lib/format';
 import { addDaysIso } from '@/lib/dates';
 import { businessNow, businessToday } from '@/server/clock';
+import { allTasksOf } from '@/server/dal/tasks';
 import { loadWorld } from '@/server/dal/world';
 import { getI18n, getViewer } from '@/server/session';
 import { INCOTERMS } from '@/domain/incoterms';
 
 export default async function HomePage() {
   const [{ t, lang }, viewer, today, now] = await Promise.all([getI18n(), getViewer(), businessToday(), businessNow()]);
-  const w = await loadWorld(viewer, today);
+  const [w, tasks] = await Promise.all([loadWorld(viewer, today), allTasksOf(viewer, today)]);
+  const toHandle = tasks.rows.filter(isOpen).sort((a, b) => (a.echeance ?? '9999').localeCompare(b.echeance ?? '9999')).slice(0, 3);
   const values = canSeeValues(viewer.roles);
   const open = w.shipments.filter((v) => isOpenState(v.s.state as ShipmentState));
   const atRisk = open.filter((v) => v.late.atRisk);
@@ -63,6 +69,18 @@ export default async function HomePage() {
         {values && <KpiTile label={t('Invoiced this month')} value={fmtMoney(invoicedMonth, 'EUR', lang)} sub={t('freight and related, in euros')} />}
       </KpiGrid>
       <div className={s.grid2}>
+        <SectionCard title={t('To handle')} actions={<ActionLink href="/my/tasks" label={t('See my tasks')} />}>
+          {toHandle.length ? (
+            <ul className={s.list}>
+              {toHandle.map((r) => (
+                <li key={`${r.outil}:${r.tache_id}`} className={s.item}>
+                  <span><a href={r.lien} className={s.ref}>{r.objet_ref ?? r.type_libelle}</a> <span className={s.muted}>{r.titre}</span></span>
+                  <span className={s.muted}>{TOOL_NAMES[r.outil as ToolCode] ?? r.outil}{r.echeance ? ` · ${r.echeance === today ? t('today') : fmtDate(r.echeance, lang)}` : ''}{isLate(r, today) ? ` · ${t('late')}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyState>{t('Nothing waits for you')}</EmptyState>}
+        </SectionCard>
         <SectionCard title={t('Forecast late')} hint={t('Current ETA after the date of need of the request')}>
           {atRisk.length ? (
             <Table>
