@@ -38,6 +38,11 @@ async function main(): Promise<void> {
   // Norma 2.4 common block (COQUE.md § 2 bis): Home, My tasks, My approvals, My shipments, Shipment requests, under the page search.
   check(/coque-base-nav[\s\S]*Accueil[\s\S]*Mes tâches[\s\S]*Mes approbations[\s\S]*Mes expéditions[\s\S]*Demandes d’expédition/.test(aside), 'the common block of the suite in the sidebar');
   check(home.body.includes('À traiter'), 'the home shows the « To handle » box');
+  // Norma 3.3 glass sidebar (COQUE.md § 2 ter): an icon rail by default; the person's choice in the suite's cookie atrium-nav is
+  // read on the server, so an « always expanded » sidebar is rendered expanded at once.
+  check(/class="coque is-rail"/.test(home.body) && /class="coque-side is-narrow"/.test(home.body) && home.body.includes('coque-pin'), 'the sidebar is an icon rail by default, with its pin');
+  const open = await fetch(BASE + '/', { headers: { cookie: 'vector-role=manager; atrium-nav=open.450' } }).then((r) => r.text());
+  check(!/class="coque is-rail"/.test(open) && !open.includes('is-narrow'), 'atrium-nav=open renders the sidebar expanded');
 
   for (const [path, text] of [
     ['/requests', 'Demandes d’expédition'], ['/shipments', 'SH-2026-0104'], ['/shipments?state=all', 'SH-2026-0111'], ['/rfq', 'RFQ-2026-0105'],

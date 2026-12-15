@@ -10,6 +10,7 @@ import { VectorPrefs } from '@/components/app/shell/prefs';
 import { VectorTopBar } from '@/components/app/shell/topbar';
 import { baseCounts } from '@norma/charte/ds/task-rules';
 import { AppShell } from '@norma/charte/ds/AppShell';
+import { navPrefFromCookies } from '@norma/charte/ds/nav-mode';
 import { ToastProvider } from '@norma/charte/ds/Toast';
 import { isOpenState } from '@/domain/shipment-state';
 import type { ShipmentState } from '@/domain/vocab';
@@ -25,7 +26,10 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const [world, tasks] = await Promise.all([loadWorld(viewer, today), allTasksOf(viewer, today)]);
   const entra = authMode() === 'entra';
   const personas = entra ? [] : DEMO_PERSONAS.map((p) => ({ role: p.role, name: p.name, initials: initialsOf(p.name) }));
-  const folded = ((await cookies()).get('vector-nav')?.value ?? '').split(',').filter(Boolean);
+  const cookieStore = await cookies();
+  const folded = (cookieStore.get('vector-nav')?.value ?? '').split(',').filter(Boolean);
+  // Norma 3.3 (COQUE.md § 2 ter): the person's sidebar behaviour, read on the server so the first render does not jump.
+  const nav = navPrefFromCookies((n) => cookieStore.get(n)?.value);
   const counts = {
     requests: world.requests.filter((r) => r.state === 'submitted').length,
     shipments: world.shipments.filter((v) => isOpenState(v.s.state as ShipmentState)).length,
@@ -36,6 +40,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
     <ClockProvider today={today}>
       <ToastProvider>
         <AppShell
+          nav={nav}
           topbar={<VectorTopBar prefs={<VectorPrefs lang={lang} theme={theme} />} />}
           sidebar={
             <Sidebar
