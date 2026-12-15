@@ -21,3 +21,10 @@ export function kpiRows(views: readonly ShipmentView[]): KpiShipment[] {
 
 /** "Atelier Nord → Mine du Plateau Rouge" (typed names shown as typed). */
 export const routeOf = (v: ShipmentView) => `${v.from?.name ?? v.s.fromAddress ?? v.s.fromCountry} → ${v.to?.name ?? v.s.toAddress ?? v.s.toCountry}`;
+
+/**
+ * « My shipments » (Norma 2.4, COQUE.md § 2 bis.3): the shipments the viewer follows — those they coordinate, and those that
+ * carry one of their requests. Pure; the world already holds only what the viewer may see.
+ */
+export const isMyShipment = (v: Pick<ShipmentView, 's' | 'requests'>, userId: string): boolean =>
+  v.s.coordinatorId === userId || v.requests.some((r) => r.requestedById === userId);

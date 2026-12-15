@@ -77,6 +77,11 @@ export interface VectorConfig {
    * links of the tasks published in vector.pub_taches (contract taches-v1).
    */
   publicUrl: string;
+  /**
+   * « My tasks » and « My approvals » (VECTOR_SUITE_TASKS): the person's rows of matrix.pub_taches. Default: simulation on a
+   * demonstration database (VECTOR_SEED=demo), off otherwise; simulation is refused with VECTOR_SEED=production.
+   */
+  suiteTasks: SuiteTasksMode;
   /** Secret values present in the environment: the logger masks them wherever they appear. */
   secrets: string[];
 }
@@ -116,6 +121,13 @@ const toolKeys = z.string().transform((v, ctx) => {
 /** How a spare part's chrono number is checked against Keystone's reserved numbers (DK-3). */
 export const KEYSTONE_CHRONO_MODES = ['off', 'simulation', 'views'] as const;
 export type KeystoneChronoMode = (typeof KEYSTONE_CHRONO_MODES)[number];
+
+/**
+ * Tasks and approvals of the whole suite (Norma 2.4, contract taches-v1 § 4): off, simulation (fictitious rows of the other
+ * tools, for the demonstration) or views (matrix.pub_taches and pub_taches_sources, link granted by Matrix).
+ */
+export const SUITE_TASKS_MODES = ['off', 'simulation', 'views'] as const;
+export type SuiteTasksMode = (typeof SUITE_TASKS_MODES)[number];
 
 /** One schema per variable (input: the trimmed string, undefined when unset or blank). */
 const VARS = {
@@ -183,6 +195,12 @@ const VARS = {
     .string()
     .transform((v) => v.toLowerCase())
     .pipe(z.enum(KEYSTONE_CHRONO_MODES, { message: 'must be "off", "simulation" or "views"' }))
+    .optional(),
+  // My tasks / My approvals: rows of the whole suite read in matrix.pub_taches (Norma 2.4): off, simulation, views.
+  VECTOR_SUITE_TASKS: z
+    .string()
+    .transform((v) => v.toLowerCase())
+    .pipe(z.enum(SUITE_TASKS_MODES, { message: 'must be "off", "simulation" or "views"' }))
     .optional(),
 } as const;
 
@@ -278,6 +296,12 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
     warnings.push({ variable: 'VECTOR_PUBLIC_URL', message: `is not set: the links of the published tasks point to ${DEFAULT_PUBLIC_URL}` });
   if (production && v.VECTOR_KEYSTONE_CHRONO === 'simulation')
     warnings.push({ variable: 'VECTOR_KEYSTONE_CHRONO', message: 'is "simulation" in production: chrono numbers are checked against the demo data set, not Keystone' });
+  const seed: SeedMode = v.VECTOR_SEED ?? 'demo';
+  let suiteTasks: SuiteTasksMode = v.VECTOR_SUITE_TASKS ?? (seed === 'demo' ? 'simulation' : 'off');
+  if (suiteTasks === 'simulation' && seed === 'production') {
+    if (v.VECTOR_SUITE_TASKS) errors.push({ variable: 'VECTOR_SUITE_TASKS', message: 'must not be "simulation" with VECTOR_SEED=production (the simulation serves fictitious rows)' });
+    suiteTasks = 'off';
+  }
   const clients = apiClients(v.VECTOR_API_TOKENS ?? {}, v.VECTOR_API_SECRETS ?? {});
   const apiKeys = clients.flatMap((c) => [c.token, c.secret]);
   const secrets = [...SECRET_VARIABLES.map((n) => v[n] as string | undefined), urlPassword(v.DATABASE_URL), urlPassword(v.MATRIX_URL), ...apiKeys].filter((s): s is string => !!s && s.length >= 4);
@@ -303,7 +327,8 @@ export function parseConfig(env: Record<string, string | undefined>, opts: { cwd
       api: { clients, sparePartsSite: v.VECTOR_SPARE_PARTS_SITE ?? null },
       keystone: { chrono: v.VECTOR_KEYSTONE_CHRONO ?? 'off' },
       publicUrl: v.VECTOR_PUBLIC_URL ?? (v.ENTRA_REDIRECT_URI ? new URL(v.ENTRA_REDIRECT_URI).origin : DEFAULT_PUBLIC_URL),
-      seed: v.VECTOR_SEED ?? 'demo',
+      suiteTasks,
+      seed,
       seedExplicit: v.VECTOR_SEED != null,
       clock: v.VECTOR_CLOCK ?? null,
       log: { level: v.LOG_LEVEL ?? 'info', format: v.LOG_FORMAT ?? (production ? 'json' : 'pretty') },

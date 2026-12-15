@@ -1,20 +1,22 @@
 'use client';
-// Sidebar, rendered with Norma 2.0's common shell (norma/charte/COQUE.md § 2): brand, ⌘K page search right under it, fixed
-// entries, then the sections by theme — collapsible (cookie vector-nav), with counts. At the bottom the "View as" switcher
+// Sidebar, rendered with Norma 2.0's common shell (norma/charte/COQUE.md § 2): brand, ⌘K page search right under it, the
+// common block of the suite (`BaseNav`, Norma 2.4 § 2 bis: Home, My tasks, My approvals, My shipments, Shipment requests —
+// badges: the person's open tasks and approvals in the whole suite, the requests to triage), then the sections by theme — collapsible (cookie vector-nav), with counts. At the bottom the "View as" switcher
 // (demo mode) or the account menu (Entra mode: roles held, sign out). Neither the language nor the display is here: the
 // pair is the last element of every page header and of the top bar.
 import { CaretUpDown, Eye, SignOut } from '@phosphor-icons/react/dist/ssr';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { cx } from '@norma/charte/ds/cx';
-import { NavEntry, NavList, NavSection, NavSections, PageSearch, Sidebar as CoqueSidebar, type PageHit } from '@norma/charte/ds/Sidebar';
+import { BaseNav, BASE_ICONS } from '@norma/charte/ds/BaseNav';
+import { NavEntry, NavSection, NavSections, PageSearch, Sidebar as CoqueSidebar, type PageHit } from '@norma/charte/ds/Sidebar';
 import { ROLE_LABEL, type RoleKey } from '@/config/roles';
 import { SCREEN_ICONS } from '@/config/screen-icons';
 import type { ScreenId } from '@/config/screens';
 import { AUTH_PATHS } from '@/domain/auth';
 import { useI18n } from '@/i18n/client';
 import { setViewAs } from '@/server/actions/preferences';
-import { buildNav, type NavEntry as NavEntryModel } from './nav-model';
+import { blockCounts, buildNav, type BaseCounts, type NavEntry as NavEntryModel } from './nav-model';
 import styles from './sidebar.module.css';
 import { ToolLogo } from '@norma/charte/ds/ToolLogo';
 
@@ -36,6 +38,8 @@ export interface SidebarProps {
   personas: SidebarPersona[];
   account: SidebarAccount | null;
   counts: Partial<Record<ScreenId, number>>;
+  /** Open tasks and approvals of the person in the whole suite (badges of the common block). */
+  baseCounts: BaseCounts;
   folded: string[];
 }
 
@@ -62,10 +66,10 @@ function useDismiss(open: boolean, setOpen: (v: boolean) => void) {
   return ref;
 }
 
-export function Sidebar({ role, roles, personas, account, counts, folded: initialFolded }: SidebarProps) {
+export function Sidebar({ role, roles, personas, account, counts, baseCounts, folded: initialFolded }: SidebarProps) {
   const { t } = useI18n();
   const pathname = usePathname();
-  const nav = buildNav(roles, pathname, counts);
+  const nav = buildNav(roles, pathname, counts, baseCounts);
   const [folded, setFolded] = useState<string[]>(initialFolded);
 
   const toggle = (key: string) => {
@@ -76,29 +80,31 @@ export function Sidebar({ role, roles, personas, account, counts, folded: initia
 
   // Every page the viewer may open, for the ⌘K page search (labels translated).
   const pages = useMemo<PageHit[]>(
-    () =>
-      [...nav.fixed.map((e) => ({ e, section: undefined as string | undefined })), ...nav.sections.flatMap((s) => s.entries.map((e) => ({ e, section: s.label })))].map(({ e, section }) => ({
+    () => [
+      ...nav.base.map((e) => ({ href: e.href, label: t(e.label), icon: BASE_ICONS[e.icon], badge: e.badge || undefined })),
+      ...nav.sections.flatMap((s) => s.entries.map((e) => ({
         href: e.href,
         label: t(e.label),
-        section: section ? t(section) : undefined,
+        section: t(s.label),
         icon: SCREEN_ICONS[e.id] ?? Eye,
         badge: e.count || undefined,
-      })),
+      }))),
+    ],
     [nav, t],
   );
 
-  const entry = (n: NavEntryModel, item: boolean) => <NavEntry key={n.id} href={n.href} label={t(n.label)} icon={SCREEN_ICONS[n.id] ?? Eye} active={n.active} badge={n.count || undefined} item={item} />;
+  const entry = (n: NavEntryModel) => <NavEntry key={n.id} href={n.href} label={t(n.label)} icon={SCREEN_ICONS[n.id] ?? Eye} active={n.active} badge={n.count || undefined} item />;
 
   return (
     <CoqueSidebar name="Vector" logo={<ToolLogo code="vector" />} footer={account ? <AccountMenu account={account} /> : <ViewAs role={role} personas={personas} />}>
       <PageSearch pages={pages}>
-        <NavList>{nav.fixed.map((n) => entry(n, false))}</NavList>
+        <BaseNav tool="vector" counts={blockCounts(baseCounts, counts)} />
         <NavSections>
           {nav.sections.map((sec) => {
             const open = !folded.includes(sec.key) || sec.active;
             return (
               <NavSection key={sec.key} label={t(sec.label)} open={open} onToggle={() => toggle(sec.key)} bright={sec.active} count={open ? undefined : sec.entries.length}>
-                {sec.entries.map((n) => entry(n, true))}
+                {sec.entries.map((n) => entry(n))}
               </NavSection>
             );
           })}

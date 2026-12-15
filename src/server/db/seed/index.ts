@@ -14,7 +14,13 @@ export async function seedIfEmpty(db: DB, opts: { mode?: SeedMode } = {}): Promi
   return db.transaction(async (tx) => {
     if (await readSeedRecord(tx)) return false;
     await seedReference(tx);
-    if (mode === 'demo') await seedDemo(tx);
+    if (mode === 'demo') {
+      await seedDemo(tx);
+      // The demonstration's own tasks (« My tasks » › « This tool », Norma 2.4) are there from the start, before the first write
+      // or the first run of the job tasks-projection.
+      const { rebuildPublishedTasks } = await import('@/server/tasks/projection');
+      await rebuildPublishedTasks(tx);
+    }
     await writeSeedRecord(tx, mode);
     log.info('Database seeded', { component: 'db', seed: mode });
     return true;

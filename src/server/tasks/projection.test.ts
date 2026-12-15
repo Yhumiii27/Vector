@@ -16,6 +16,8 @@ const rowsOf = (taskId: string) => t.db.select().from(publishedTasks).where(eq(p
 
 describe('published tasks', () => {
   it('a decided triage stays 30 days, approved, then goes', async () => {
+    // The demonstration seed built the projection at the real instant; this test replays it from an empty one at fixed instants.
+    await t.db.delete(publishedTasks);
     const n = await t.db.transaction((tx) => rebuildPublishedTasks(tx, new Date('2026-11-24T08:00:00Z')));
     expect(n).toBeGreaterThan(0);
     const [req] = await t.db.select().from(shipmentRequests).where(eq(shipmentRequests.state, 'submitted')).limit(1);

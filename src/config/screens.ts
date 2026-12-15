@@ -3,10 +3,11 @@
 import type { RoleKey } from './roles';
 
 export type ScreenId =
-  | 'home' | 'calendar' | 'map' | 'requests' | 'shipments' | 'shipment' | 'rfq' | 'incidents' | 'partners' | 'partner' | 'customs'
+  | 'home' | 'tasks' | 'approvals' | 'myshipments' | 'calendar' | 'map' | 'requests' | 'shipments' | 'shipment' | 'rfq' | 'incidents' | 'partners' | 'partner' | 'customs'
   | 'reports' | 'admin' | 'connectors' | 'journal';
 
-export type Section = 'fixed' | 'steering' | 'shipping' | 'network' | 'analysis' | 'admin';
+/** `base`: the common block of the sidebar (Norma 2.4, COQUE.md § 2 bis), rendered by the charter's BaseNav. */
+export type Section = 'base' | 'steering' | 'shipping' | 'network' | 'analysis' | 'admin';
 
 export interface ScreenDef {
   id: ScreenId;
@@ -19,10 +20,13 @@ export interface ScreenDef {
 const STAFF: readonly RoleKey[] = ['manager', 'coordinator', 'compliance', 'finance', 'packing', 'reader', 'admin'];
 
 export const SCREENS: readonly ScreenDef[] = [
-  { id: 'home', path: '/', title: 'Home', section: 'fixed', roles: 'all' },
+  { id: 'home', path: '/', title: 'Home', section: 'base', roles: 'all' },
+  { id: 'tasks', path: '/my/tasks', title: 'My tasks', section: 'base', roles: 'all' },
+  { id: 'approvals', path: '/my/approvals', title: 'My approvals', section: 'base', roles: 'all' },
+  { id: 'myshipments', path: '/my/shipments', title: 'My shipments', section: 'base', roles: 'all' },
   { id: 'calendar', path: '/calendar', title: 'Departures and arrivals', section: 'steering', roles: 'all' },
   { id: 'map', path: '/map', title: 'Map of flows', section: 'steering', roles: 'all' },
-  { id: 'requests', path: '/requests', title: 'Shipment requests', section: 'shipping', roles: 'all' },
+  { id: 'requests', path: '/requests', title: 'Shipment requests', section: 'base', roles: 'all' },
   { id: 'shipments', path: '/shipments', title: 'Shipments', section: 'shipping', roles: 'all' },
   { id: 'shipment', path: '/shipments/[code]', title: 'Shipment', section: 'shipping', roles: 'all' },
   { id: 'rfq', path: '/rfq', title: 'Requests for quotation', section: 'shipping', roles: ['manager', 'coordinator', 'finance', 'admin', 'reader'] },
@@ -38,7 +42,7 @@ export const SCREENS: readonly ScreenDef[] = [
 
 export const SCREEN_BY_ID = Object.fromEntries(SCREENS.map((s) => [s.id, s])) as Record<ScreenId, ScreenDef>;
 
-export const SECTION_LABEL: Record<Exclude<Section, 'fixed'>, string> = {
+export const SECTION_LABEL: Record<Exclude<Section, 'base'>, string> = {
   steering: 'Steering', shipping: 'Shipping', network: 'Partners and customs', analysis: 'Analysis', admin: 'Administration',
 };
 

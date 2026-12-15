@@ -181,7 +181,7 @@ export const SEVERITY_LABEL: Record<Severity, string> = { minor: 'Minor', major:
 export const INCIDENT_STATES = ['open', 'claimed', 'settled', 'rejected', 'closed'] as const;
 export type IncidentState = (typeof INCIDENT_STATES)[number];
 export const IncidentState = make(INCIDENT_STATES);
-export const INCIDENT_STATE_LABEL: Record<IncidentState, string> = { open: 'Open', claimed: 'Claim sent', settled: 'Settled', rejected: 'Claim rejected', closed: 'Closed' };
+export const INCIDENT_STATE_LABEL: Record<IncidentState, string> = { open: 'Open#plural', claimed: 'Claim sent', settled: 'Settled', rejected: 'Claim rejected', closed: 'Closed' };
 
 export const COST_CATEGORIES = ['freight', 'surcharges', 'port_handling', 'customs', 'duties_taxes', 'insurance', 'packing', 'storage', 'demurrage', 'detention', 'other'] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number];

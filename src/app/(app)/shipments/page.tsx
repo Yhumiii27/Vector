@@ -46,12 +46,12 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
         <form method="get" className={s.toolbar}>
           <Field label={t('State')}>
             <Select name="state" size="sm" defaultValue={state} options={[
-              { value: 'open', label: t('In progress and drafts') }, { value: 'late', label: t('Forecast late') }, { value: 'all', label: t('All') },
+              { value: 'open', label: t('In progress and drafts') }, { value: 'late', label: t('Forecast late') }, { value: 'all', label: t('All#masc') },
               ...SHIPMENT_STATES.map((x) => ({ value: x, label: t(SHIPMENT_STATE_LABEL[x]) })),
             ]} />
           </Field>
           <Field label={t('Mode')}>
-            <Select name="mode" size="sm" defaultValue={mode} options={[{ value: '', label: t('All') }, ...MODES.map((m) => ({ value: m, label: t(MODE_LABEL[m]) }))]} />
+            <Select name="mode" size="sm" defaultValue={mode} options={[{ value: '', label: t('All#masc') }, ...MODES.map((m) => ({ value: m, label: t(MODE_LABEL[m]) }))]} />
           </Field>
           <Field label={t('Search')}><Input name="q" size="sm" defaultValue={one(sp.q)} placeholder={t('Reference, project, site, carrier')} /></Field>
           <Button type="submit" size="sm" variant="secondary">{t('Filter')}</Button>

@@ -35,11 +35,16 @@ async function main(): Promise<void> {
   check((home.body.match(/<h1[ >]/g) ?? []).length === 1 && home.body.includes('class="coque-title"'), 'one page title <h1>');
   const crumb = /class="coque-crumb">([\s\S]*?)<\/div>/.exec(home.body)?.[1] ?? '';
   check(!crumb.includes('Vector'), 'the breadcrumb does not repeat the tool name');
+  // Norma 2.4 common block (COQUE.md § 2 bis): Home, My tasks, My approvals, My shipments, Shipment requests, under the page search.
+  check(/coque-base-nav[\s\S]*Accueil[\s\S]*Mes tâches[\s\S]*Mes approbations[\s\S]*Mes expéditions[\s\S]*Demandes d’expédition/.test(aside), 'the common block of the suite in the sidebar');
+  check(home.body.includes('À traiter'), 'the home shows the « To handle » box');
 
   for (const [path, text] of [
     ['/requests', 'Demandes d’expédition'], ['/shipments', 'SH-2026-0104'], ['/shipments?state=all', 'SH-2026-0111'], ['/rfq', 'RFQ-2026-0105'],
     ['/incidents', 'INC-2026-0012'], ['/partners', 'Fret Boréal'], ['/customs', 'Codes SH utilisés'], ['/calendar', 'Départs et arrivées'], ['/map', 'Carte des flux'],
     ['/reports', 'Ponctualité des transporteurs'], ['/admin', 'Incoterms 2020'], ['/admin/connectors', 'File d’envoi'], ['/journal', 'Exporter (CSV)'],
+    ['/my/tasks', 'Toute la suite'], ['/my/tasks?vue=kanban', 'Cet outil'], ['/my/tasks?vue=calendrier&mode=semaine', 'Mes tâches'],
+    ['/my/tasks?portee=outil', 'SR-2026-0067'], ['/my/approvals', 'Mes approbations'], ['/my/shipments', 'Mes expéditions'],
   ] as const) {
     const r = await get(path, 'manager');
     check(r.status === 200 && r.body.includes(text), `${path} opens for the shipping manager`);
@@ -62,6 +67,8 @@ async function main(): Promise<void> {
   check(readerCosts.body.includes('Les coûts ne sont montrés'), 'a reader does not see the costs');
   check((await get('/print/shipments/SH-2026-0101/proforma_invoice', 'reader')).status === 404, 'a reader cannot print a proforma invoice');
 
+  const mine = await get('/my/shipments?filter=all', 'coordinator');
+  check(mine.status === 200 && /SH-2026-01\d\d/.test(mine.body), 'the coordinator finds the shipments they coordinate under « My shipments »');
   const requester = await get('/shipments?state=all', 'requester');
   check(requester.status === 200 && requester.body.includes('SH-2026-0102'), 'a requester sees the shipments of their requests');
   const spare = await get('/requests', 'manager');
