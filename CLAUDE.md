@@ -63,6 +63,11 @@ award, booking and cut-offs, export customs and compliance (dual use, sanctions)
   cookie is `atrium-theme`, read by `getTheme` through `themeFromCookies` (the former name still read when it is missing,
   until Norma 4.0), only the new one written. The shared server's database and host come from `DATABASE_URL` only (today the
   names of before the rename; database `atrium` on host `atrium-postgres` after Matrix's operation): nothing in Vector names them.
+- **Glass sidebar, Norma 3.3.1** (owner, 15 Dec 2026; `norma/charte/COQUE.md` § 2 ter): above 1024 px the sidebar is a floating
+  glass panel, an icon rail by default that expands over the page when the mouse rests on it and folds when it leaves (a quick
+  click on an icon opens the page); the person's choice (pin: auto / always expanded / always collapsed, delay) lives in the
+  suite's cookie `atrium-nav`, read on the server by `navPrefFromCookies` and passed to `AppShell` (`nav`) in
+  `src/app/(app)/layout.tsx`; the shell's French (`COQUE_FR`) joins `TACHES_FR` in `FR_CHARTER` (`src/i18n/fr/index.ts`).
 - Owner's questions and answers (Norma 3.0, REGLES § 3): in Norma's `decisions/vector.json`, answered on the single page
   « Suivi Atrium » https://claude.ai/artifact/Rs7kooJdowShdYUqNS8jQf (collection `answers`); read before each delivery and
   apply the answers to `docs/DECISIONS.md`. Vector's own questionnaire page (`scripts/questionnaire/`) is retired.
