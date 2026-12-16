@@ -1,5 +1,11 @@
 # Norma — journal des versions
 
+## 3.4.1 — 16 décembre 2026
+
+- **`RailSection`** (`charte/ds/RailNav.tsx`) : l'ouverture du volet au clavier est gardée dans un état React, plus dans une
+  référence lue pendant le rendu ; `eslint-config-next` refusait le fichier (`react-hooks/refs`, relevé par Vector). Un outil
+  qui avait désactivé cette règle pour ce fichier retire l'exception en reprenant la copie.
+
 ## 3.4.0 — 16 décembre 2026
 
 Décision du propriétaire du même jour : « validé pour les réponses par défaut, lance l'intégration dans Norma » (proposition
