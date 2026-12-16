@@ -31,7 +31,7 @@ export default async function MyShipmentsPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         screen="myshipments"
-        crumbs={['Shipping']}
+        crumbs={['Shipments']}
         toolbar={
           <div className={s.toolbar}>
             <Segmented value={filter} options={[

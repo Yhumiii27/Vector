@@ -7,7 +7,7 @@ export type ScreenId =
   | 'reports' | 'admin' | 'connectors' | 'journal';
 
 /** `base`: the common block of the sidebar (Norma 2.4, COQUE.md § 2 bis), rendered by the charter's BaseNav. */
-export type Section = 'base' | 'steering' | 'shipping' | 'network' | 'analysis' | 'admin';
+export type Section = 'base' | 'shipping' | 'tracking' | 'network' | 'admin';
 
 export interface ScreenDef {
   id: ScreenId;
@@ -24,8 +24,8 @@ export const SCREENS: readonly ScreenDef[] = [
   { id: 'tasks', path: '/my/tasks', title: 'My tasks', section: 'base', roles: 'all' },
   { id: 'approvals', path: '/my/approvals', title: 'My approvals', section: 'base', roles: 'all' },
   { id: 'myshipments', path: '/my/shipments', title: 'My shipments', section: 'base', roles: 'all' },
-  { id: 'calendar', path: '/calendar', title: 'Departures and arrivals', section: 'steering', roles: 'all' },
-  { id: 'map', path: '/map', title: 'Map of flows', section: 'steering', roles: 'all' },
+  { id: 'calendar', path: '/calendar', title: 'Departures and arrivals', section: 'tracking', roles: 'all' },
+  { id: 'map', path: '/map', title: 'Map of flows', section: 'tracking', roles: 'all' },
   { id: 'requests', path: '/requests', title: 'Shipment requests', section: 'base', roles: 'all' },
   { id: 'shipments', path: '/shipments', title: 'Shipments', section: 'shipping', roles: 'all' },
   { id: 'shipment', path: '/shipments/[code]', title: 'Shipment', section: 'shipping', roles: 'all' },
@@ -34,7 +34,7 @@ export const SCREENS: readonly ScreenDef[] = [
   { id: 'partners', path: '/partners', title: 'Carriers and forwarders', section: 'network', roles: STAFF },
   { id: 'partner', path: '/partners/[code]', title: 'Partner', section: 'network', roles: STAFF },
   { id: 'customs', path: '/customs', title: 'Customs and compliance', section: 'network', roles: STAFF },
-  { id: 'reports', path: '/reports', title: 'Reports and exports', section: 'analysis', roles: ['manager', 'coordinator', 'finance', 'compliance', 'admin', 'reader'] },
+  { id: 'reports', path: '/reports', title: 'Reports and exports', section: 'tracking', roles: ['manager', 'coordinator', 'finance', 'compliance', 'admin', 'reader'] },
   { id: 'admin', path: '/admin', title: 'Reference lists and thresholds', section: 'admin', roles: ['manager', 'admin', 'compliance'] },
   { id: 'connectors', path: '/admin/connectors', title: 'Connectors', section: 'admin', roles: ['manager', 'admin'] },
   { id: 'journal', path: '/journal', title: 'Journal', section: 'admin', roles: ['manager', 'admin'] },
@@ -43,7 +43,7 @@ export const SCREENS: readonly ScreenDef[] = [
 export const SCREEN_BY_ID = Object.fromEntries(SCREENS.map((s) => [s.id, s])) as Record<ScreenId, ScreenDef>;
 
 export const SECTION_LABEL: Record<Exclude<Section, 'base'>, string> = {
-  steering: 'Steering', shipping: 'Shipping', network: 'Partners and customs', analysis: 'Analysis', admin: 'Administration',
+  shipping: 'Shipments', tracking: 'Tracking', network: 'Partners and customs', admin: 'Administration',
 };
 
 export function canSee(role: RoleKey | readonly RoleKey[], id: ScreenId): boolean {

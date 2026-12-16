@@ -29,7 +29,7 @@ export default async function RfqPage({ searchParams }: { searchParams: Promise<
   const all = w.shipments.flatMap((v) => v.rfqs.map((r) => ({ v, r }))).sort((a, b) => (a.r.state === 'sent' ? 0 : 1) - (b.r.state === 'sent' ? 0 : 1) || b.r.ref.localeCompare(a.r.ref));
   return (
     <>
-      <PageHeader screen="rfq" crumbs={['Shipping']} />
+      <PageHeader screen="rfq" crumbs={['Shipments']} />
       <SectionCard>
         <form method="get" className={s.toolbar}>
           <Field label={t('Cost of one day of delay (EUR)')}><Input name="delay" size="sm" inputMode="numeric" defaultValue={delay || ''} /></Field>

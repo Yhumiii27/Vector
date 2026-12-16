@@ -56,6 +56,10 @@ award, booking and cut-offs, export customs and compliance (dual use, sanctions)
   display pair `PrefsStack` (`prefs.tsx`: FR | EN over dark | light, same size) as the last element of every page header and
   of the top bar, nowhere else. `touch.css` then `coque.css` are imported after `nocturne.css`; period navigation and
   filters go in the header's `toolbar` (`FilterBar`); sizes come from the `--text-*` tokens.
+- **One-level bar, Norma 3.4.0** (owner, 16 Dec 2026; `norma/charte/COQUE.md` § 2 quater): fixed bar, common block then one
+  `RailSection` per section — Shipments, Tracking (departures and arrivals, map of flows, reports), Partners and customs,
+  Administration (`buildNav` in `src/components/app/shell/nav-model.ts`, icons `SECTION_ICONS`; a section of one page is an
+  entry), the person alone in the footer; `railProblem` is null for every role (test `nav-model.test.ts`: 10 rows at most).
 - **Logo, Norma 2.3.0** (owner, 25 Nov 2026; `norma/charte/COQUE.md` § 8 bis): the brand of the sidebar and of the top bar is the
   charter's `ToolLogo code="vector"` (`@norma/charte/ds/ToolLogo`, 26 px, 20 px in the top bar), also on the pages outside the shell
   (sign-in…); the favicon is `src/app/icon.svg`, a copy of `norma/charte/logos/vector.svg` (checked by `src/app/icon.test.ts`).

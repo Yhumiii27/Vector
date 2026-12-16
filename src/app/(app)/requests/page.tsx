@@ -49,7 +49,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         screen="requests"
-        crumbs={['Shipping']}
+        crumbs={['Shipments']}
         primary={can(viewer.roles, 'request') ? <NewRequestForm sites={siteOptions(w)} incoterms={INCOTERMS.map((i) => ({ value: i.code, label: `${i.code} — ${i.name}` }))} today={today} primary /> : undefined}
       />
       <SectionCard title={t('To triage and drafts')} hint={`${open.length}`}>

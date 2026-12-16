@@ -27,7 +27,7 @@ export default async function IncidentsPage() {
   const recovered = claimed.reduce((n, r) => n + (r.i.recoveredAmount ?? 0), 0);
   return (
     <>
-      <PageHeader screen="incidents" crumbs={['Shipping']} />
+      <PageHeader screen="incidents" crumbs={['Shipments']} />
       <KpiGrid>
         <KpiTile label={t('Open#plural')} value={rows.filter((r) => r.i.state === 'open').length} tone="alert" />
         <KpiTile label={t('Claims in progress')} value={rows.filter((r) => r.i.state === 'claimed').length} />
