@@ -1,9 +1,9 @@
 {
-  "version": "3.4.0",
+  "version": "3.4.1",
   "fichiers": {
-    "CHANGELOG.md": "a787eed6f807135a53a9559314ba1bd76ef4d1632b24cc29758f32808570167e",
+    "CHANGELOG.md": "f9cb0af110ad1e160dc3917a4d5d1a2e4711f44543d425c59996372b2a243f7e",
     "REGLES.md": "aebc6e79de6d7b4126d6666eb6582b0df210984265a9e5edb69506edb0e234de",
-    "VERSION": "f5e3e93e58ffc2a20a3ca53e8025bc50d7c1dccbef4b34e2388aa9bbf8678466",
+    "VERSION": "cc714f5e0224a78311f4835e9fbb88e69ba35f65e7dd5cb7d86cabb4a84bbd72",
     "charte/AUDIT-2026-11-24.md": "37bb577270359398fe9a15682f2cd6f0351b86c007918efc97987ef54bb0abff",
     "charte/COQUE.md": "462a6bdf016ec5e02d00c5c4965a32364e9bfc35fb42d21baf4415c41822d416",
     "charte/README.md": "cb8b9e0c2a481ffa24c53ba29b10ff1c81002a4dc8fcb0fe64b94c49f24e77e0",
@@ -34,7 +34,7 @@
     "charte/ds/PageHeader.tsx": "186055707d8761e6da426cad2f3c0707b874ffddfe64ff525ff02d58b76c0433",
     "charte/ds/Popover.module.css": "0e313d6a279a149fdb376cae1f1b981f460ebf0902e2d4938be0185313572751",
     "charte/ds/Popover.tsx": "7b12b7b29414924d4da7f8671172805c76e31ebc2d2113d6c3496aca8dd4343b",
-    "charte/ds/RailNav.tsx": "e3b5337e67e8135d8b71d09ad61ddb5506ed94b524509fba4c99eb523e9651da",
+    "charte/ds/RailNav.tsx": "db9611788b14711cea5831857fafa3704b378bea4154b09af9b00c12e411fa64",
     "charte/ds/Segmented.module.css": "b2be1237114339d60ade1a7a0f7038a333958f2f700d6fca5fe4a64b3caa0603",
     "charte/ds/Segmented.tsx": "adfdb1074b3de27e21d53b0d5cedd2ab58b32d6f666a196e7757279e4474eb35",
     "charte/ds/Sidebar.tsx": "1d31268eeefacdfa9871b19f19196d37cc4fedee7a4ef83892d16b39a2d0a502",
