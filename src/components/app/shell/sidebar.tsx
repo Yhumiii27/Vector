@@ -1,17 +1,20 @@
 'use client';
 // Sidebar, rendered with Norma 2.0's common shell (norma/charte/COQUE.md § 2): brand, ⌘K page search right under it, the
 // common block of the suite (`BaseNav`, Norma 2.4 § 2 bis: Home, My tasks, My approvals, My shipments, Shipment requests —
-// badges: the person's open tasks and approvals in the whole suite, the requests to triage), then the sections by theme — collapsible (cookie vector-nav), with counts. At the bottom the "View as" switcher
-// (demo mode) or the account menu (Entra mode: roles held, sign out). Neither the language nor the display is here: the
+// badges: the person's open tasks and approvals in the whole suite, the requests to triage), then one icon per section
+// (Norma 3.4's one-level bar, COQUE.md § 2 quater: accordion when expanded, flyout from the rail; a section of one page is an
+// entry). At the bottom the person alone: the "View as" switcher (demo mode) or the account menu (Entra mode: roles held,
+// sign out). Neither the language nor the display is here: the
 // pair is the last element of every page header and of the top bar.
 import { CaretUpDown, Eye, SignOut } from '@phosphor-icons/react/dist/ssr';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { cx } from '@norma/charte/ds/cx';
 import { BaseNav, BASE_ICONS } from '@norma/charte/ds/BaseNav';
-import { NavEntry, NavSection, NavSections, PageSearch, Sidebar as CoqueSidebar, type PageHit } from '@norma/charte/ds/Sidebar';
+import { NavEntry, PageSearch, Sidebar as CoqueSidebar, type PageHit } from '@norma/charte/ds/Sidebar';
+import { RailSection, RailSections } from '@norma/charte/ds/RailNav';
 import { ROLE_LABEL, type RoleKey } from '@/config/roles';
-import { SCREEN_ICONS } from '@/config/screen-icons';
+import { SCREEN_ICONS, SECTION_ICONS } from '@/config/screen-icons';
 import type { ScreenId } from '@/config/screens';
 import { AUTH_PATHS } from '@/domain/auth';
 import { useI18n } from '@/i18n/client';
@@ -40,13 +43,7 @@ export interface SidebarProps {
   counts: Partial<Record<ScreenId, number>>;
   /** Open tasks and approvals of the person in the whole suite (badges of the common block). */
   baseCounts: BaseCounts;
-  folded: string[];
 }
-
-const YEAR = 60 * 60 * 24 * 365;
-const setCookie = (name: string, value: string) => {
-  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${YEAR}; samesite=lax`;
-};
 
 function useDismiss(open: boolean, setOpen: (v: boolean) => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -66,17 +63,10 @@ function useDismiss(open: boolean, setOpen: (v: boolean) => void) {
   return ref;
 }
 
-export function Sidebar({ role, roles, personas, account, counts, baseCounts, folded: initialFolded }: SidebarProps) {
+export function Sidebar({ role, roles, personas, account, counts, baseCounts }: SidebarProps) {
   const { t } = useI18n();
   const pathname = usePathname();
   const nav = buildNav(roles, pathname, counts, baseCounts);
-  const [folded, setFolded] = useState<string[]>(initialFolded);
-
-  const toggle = (key: string) => {
-    const next = folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key];
-    setFolded(next);
-    setCookie('vector-nav', next.join(','));
-  };
 
   // Every page the viewer may open, for the ⌘K page search (labels translated).
   const pages = useMemo<PageHit[]>(
@@ -99,16 +89,17 @@ export function Sidebar({ role, roles, personas, account, counts, baseCounts, fo
     <CoqueSidebar name="Vector" logo={<ToolLogo code="vector" />} footer={account ? <AccountMenu account={account} /> : <ViewAs role={role} personas={personas} />}>
       <PageSearch pages={pages}>
         <BaseNav tool="vector" counts={blockCounts(baseCounts, counts)} />
-        <NavSections>
-          {nav.sections.map((sec) => {
-            const open = !folded.includes(sec.key) || sec.active;
-            return (
-              <NavSection key={sec.key} label={t(sec.label)} open={open} onToggle={() => toggle(sec.key)} bright={sec.active} count={open ? undefined : sec.entries.length}>
+        <RailSections>
+          {nav.sections.map((sec) =>
+            sec.entries.length === 1 ? (
+              entry(sec.entries[0])
+            ) : (
+              <RailSection key={sec.key} label={t(sec.label)} icon={SECTION_ICONS[sec.key]} active={sec.active} badge={sec.entries.reduce((n, e) => n + (e.count ?? 0), 0) || undefined}>
                 {sec.entries.map((n) => entry(n))}
-              </NavSection>
-            );
-          })}
-        </NavSections>
+              </RailSection>
+            ),
+          )}
+        </RailSections>
       </PageSearch>
     </CoqueSidebar>
   );

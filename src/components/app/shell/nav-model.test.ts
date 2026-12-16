@@ -1,15 +1,30 @@
 import { baseNavProblems } from '@norma/charte/ds/base-nav';
+import { railProblem, railRows } from '@norma/charte/ds/coque-rules';
+import { ROLE_KEYS } from '@/config/roles';
 import { describe, expect, it } from 'vitest';
 import { SECTION_LABEL } from '@/config/screens';
 import { makeT } from '@/i18n/translate';
 import SAME from '@/i18n/same-in-french.json';
-import { buildNav } from './nav-model';
+import { buildNav, railShape } from './nav-model';
 
 describe('sidebar model', () => {
   it('a requester sees no administration, a manager sees it all', () => {
     const r = buildNav(['requester'], '/');
-    expect(r.sections.map((s) => s.key)).toEqual(['steering', 'shipping']);
-    expect(buildNav(['manager'], '/').sections.map((s) => s.key)).toEqual(['steering', 'shipping', 'network', 'analysis', 'admin']);
+    expect(r.sections.map((s) => s.key)).toEqual(['shipping', 'tracking']);
+    expect(buildNav(['manager'], '/').sections.map((s) => s.key)).toEqual(['shipping', 'tracking', 'network', 'admin']);
+  });
+  it('Norma 3.4: the one-level bar fits 1366 × 768 for every role (12 rows at most, 5 sections at most)', () => {
+    for (const role of ROLE_KEYS) {
+      const n = buildNav([role], '/');
+      expect(railProblem(railShape(n)), role).toBeNull();
+    }
+    expect(railRows(railShape(buildNav(['manager'], '/')))).toBe(10);
+    expect(railProblem(railShape(buildNav([...ROLE_KEYS], '/')))).toBeNull();
+  });
+  it('Tracking gathers departures and arrivals, the map of flows and the reports', () => {
+    const t = buildNav(['manager'], '/reports').sections.find((s) => s.key === 'tracking')!;
+    expect(t.entries.map((e) => e.id)).toEqual(['calendar', 'map', 'reports']);
+    expect(t.active).toBe(true);
   });
   it('a shipment sheet keeps "Shipments" active', () => {
     const n = buildNav(['manager'], '/shipments/SH-2026-0001', { shipments: 4 });

@@ -28,7 +28,7 @@ export default async function MapPage() {
   for (let lat = -60; lat <= 60; lat += 30) lines.push(`M0,${project(0, lat).y} L${MAP_W},${project(0, lat).y}`);
   return (
     <>
-      <PageHeader screen="map" crumbs={['Steering']} />
+      <PageHeader screen="map" crumbs={['Tracking']} />
       <SectionCard title={t('Shipments in progress and delivered in the last 30 days')}>
         <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className={s.map} role="img" aria-label={t('Map of the shipments in progress')}>
           <path d={lines.join(' ')} className={s.graticule} />

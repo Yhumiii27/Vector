@@ -27,7 +27,6 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const entra = authMode() === 'entra';
   const personas = entra ? [] : DEMO_PERSONAS.map((p) => ({ role: p.role, name: p.name, initials: initialsOf(p.name) }));
   const cookieStore = await cookies();
-  const folded = (cookieStore.get('vector-nav')?.value ?? '').split(',').filter(Boolean);
   // Norma 3.3 (COQUE.md § 2 ter): the person's sidebar behaviour, read on the server so the first render does not jump.
   const nav = navPrefFromCookies((n) => cookieStore.get(n)?.value);
   const counts = {
@@ -50,7 +49,6 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
               account={entra ? { name: viewer.name, initials: viewer.initials, roles: viewer.roles } : null}
               counts={counts}
               baseCounts={baseCounts(tasks.rows)}
-              folded={folded}
             />
           }
         >
