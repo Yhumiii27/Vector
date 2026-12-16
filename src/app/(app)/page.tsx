@@ -61,7 +61,7 @@ export default async function HomePage() {
         actions={<ActionLink href="/shipments" label={t('All shipments')} />}
       />
       <KpiGrid>
-        <KpiTile label={t('In progress')} value={open.length} sub={t('planned to arrived')} />
+        <KpiTile lead label={t('In progress')} value={open.length} sub={t('planned to arrived')} />
         <KpiTile label={t('Forecast late')} value={atRisk.length} tone={atRisk.length ? 'alert' : 'default'} sub={t('ETA after the date of need')} />
         <KpiTile label={t('Requests to triage')} value={toTriage.length} tone={toTriage.length ? 'alert' : 'default'} />
         <KpiTile label={t('Open incidents')} value={incidents.length} tone={incidents.length ? 'alert' : 'default'} />

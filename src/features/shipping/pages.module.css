@@ -5,10 +5,11 @@
 .ref { font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
 .list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .item { display: flex; justify-content: space-between; gap: var(--space-4); align-items: baseline; }
-.tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 1px solid var(--color-divider); padding-bottom: var(--space-2); }
+/* Object tabs row: secondary tone, chosen tab filled with the accent (Norma 3.5, COQUE.md § 1 bis). */
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-lg); background: var(--color-secondary); border: 1px solid var(--color-secondary-line); }
 .tab { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md, 6px); color: var(--color-neutral-300); text-decoration: none; font-size: var(--text-ui); }
-.tab:hover { color: var(--color-text); background: var(--color-section-ghost); }
-.tabOn { color: var(--color-text); background: var(--color-section); }
+.tab:hover { color: var(--color-text); background: var(--color-secondary-2); }
+.tabOn, .tabOn:hover { color: var(--color-on-accent); background: var(--color-accent); font-weight: var(--weight-strong); }
 .timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .step { display: grid; grid-template-columns: 18px 1fr auto; gap: var(--space-4); align-items: start; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-divider); }
 .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; border: 2px solid var(--color-neutral-500); }
@@ -19,7 +20,7 @@
 .barFill { height: 100%; background: var(--color-accent); }
 .barOver { background: var(--color-accent-2); }
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
-.dayHead { font-size: 11px; color: var(--color-neutral-400); padding: var(--space-2); text-transform: uppercase; }
+.dayHead { font-size: 11px; color: var(--color-neutral-300); padding: var(--space-2); text-transform: uppercase; background: var(--color-secondary); border-radius: 4px; } /* Norma 3.5: calendar head in the secondary tone */
 .day { min-height: 92px; background: var(--color-surface); border-radius: 4px; padding: var(--space-2); display: flex; flex-direction: column; gap: 3px; font-size: var(--text-caption); }
 .dayOut { opacity: 0.45; }
 .dayToday { outline: 1px solid var(--color-accent); }
